@@ -19,5 +19,11 @@ public final class Status {
     public static final AtomicLong videoWritten = new AtomicLong();
     public static final AtomicLong videoPacketsWritten = new AtomicLong();
     public static final AtomicLong bytesWritten = new AtomicLong();
+    public static volatile String audioStage="USB 声音已关闭";
+    public static volatile boolean audioActive;
+    public static final AtomicLong audioWritten=new AtomicLong(),audioCaptured=new AtomicLong(),audioAcks=new AtomicLong();
+    public static final AtomicLong audioNonSilent=new AtomicLong();
+    public static volatile int audioPeak;
+    public static volatile long audioDropped;
     private Status() {}
 }

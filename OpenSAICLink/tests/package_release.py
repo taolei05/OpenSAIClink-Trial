@@ -75,25 +75,30 @@ def main():
     baseline = run(aapt, 'dump', 'permissions', str(REPO / 'dist/OpenSAICLink-E6-0.6.0.apk'))
     permissions = run(aapt, 'dump', 'permissions', str(source))
     permission_pattern = r"^uses-permission(?:-sdk-\d+)?: name='([^']+)'"
-    require(sorted(re.findall(permission_pattern, permissions, re.MULTILINE)) ==
-            sorted(re.findall(permission_pattern, baseline, re.MULTILINE)), 'Permissions changed')
+    old_permissions=set(re.findall(permission_pattern, baseline, re.MULTILINE))
+    new_permissions=set(re.findall(permission_pattern, permissions, re.MULTILINE))
+    require(new_permissions == old_permissions | {'android.permission.RECORD_AUDIO'}, 'Unexpected permissions changed')
     lint_path = ROOT / 'app/build/reports/lint-results-release.xml'
     lint = ET.parse(lint_path).getroot()
     errors = [issue.attrib for issue in lint.findall('issue') if issue.get('severity') in ('Error', 'Fatal')]
     require(not errors, 'Lint errors: ' + str(errors))
-    core = {}
+    core, changed_core = {}, {}
     for name in ['WlFrame', 'WlPacketWriter', 'WelinkSession', 'AnnexB', 'VideoQueue',
                  'TouchInput', 'TouchFrames', 'DisplayGeometry', 'DisplayRenderer', 'AoaTransport']:
         relative = 'src/main/java/org/opensaiclink/trial/' + name + '.java'
         previous = subprocess.run(['git', 'show', 'v0.6.0-e6:' + relative], cwd=REPO,
                                   check=True, capture_output=True).stdout
         current = (ROOT / 'app' / relative).read_bytes()
-        require(current == previous, 'E6 core changed: ' + name)
-        core[name] = hashlib.sha256(current).hexdigest()
+        if(current != previous):
+            require(name in {'VideoQueue', 'AoaTransport'}, 'Unexpected E6 core change: ' + name)
+            changed_core[name] = hashlib.sha256(current).hexdigest()
+        else:
+            core[name] = hashlib.sha256(current).hexdigest()
     out = ROOT / 'dist'
     out.mkdir(exist_ok=True)
     checks = json.loads((out / 'offline-checks.json').read_text(encoding='utf-8-sig'))
-    require(len(checks['checks']) == 4 and all(c.startswith('PASS ') for c in checks['checks']),
+    require(len(checks['checks']) == 6 and all(c.startswith('PASS ') for c in checks['checks'])
+            and 'USB audio' in checks['checks'][4] and 'audio log' in checks['checks'][5],
             'Offline checks missing or failed')
     target = out / ('OpenSAICLink-' + version_name + '.apk')
     shutil.copy2(source, target)
@@ -104,11 +109,13 @@ def main():
         'versionCode': version_code, 'versionName': version_name,
         'bytes': target.stat().st_size, 'sha256': digest, 'certificateSha256': expected_cert,
         'canReplaceE6SigningAndIdentity': expected_cert == 'a077a13c97e65dc45a4841f2686175acd218c70297899febdfe161c98599afa6',
-        'debuggable': False, 'permissionsUnchanged': True, 'minSdk': 34, 'targetSdk': 36,
+        'debuggable': False, 'permissionsUnchanged': False,
+        'permissionsAdded': sorted(new_permissions - old_permissions), 'minSdk': 34, 'targetSdk': 36,
         'nativeLibraries': 0, 'testEntrypointsIncluded': False, 'zipAligned': True,
         'lintErrors': 0, 'lintWarnings': sum(i.get('severity') == 'Warning' for i in lint.findall('issue')),
         'offlineChecks': checks['checks'], 'verbatimE6Core': core,
-        'releaseApkDeviceTested': False, 'carValidation': '1.1.0 pending A7 hardware acceptance'
+        'usbAudioModifiedCore': changed_core, 'usbAudioDefaultEnabled': False,
+        'audioCaptureDeviceTested': False, 'carValidation': version_name + ' pending MY20_8 hardware audio acceptance'
     }
     (out / 'build-info.json').write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     (out / 'signature-verification.txt').write_text(signature, encoding='utf-8')

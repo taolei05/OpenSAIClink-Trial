@@ -301,8 +301,9 @@ public final class MainActivity extends Activity implements SessionController.Ob
         toggle(display,"\u4f18\u5148\u4f4e\u5ef6\u8fdf","responsive",true,true);
         toggle(display,"\u6295\u5c4f\u65f6\u81ea\u52a8\u65cb\u8f6c","landscape",true,true);
         LinearLayout connection=section("\u8fde\u63a5");
+        connection.addView(ui.row("USB 声音（试验）",settings.option(UsbAudio.OPTION,false)?"下次投屏开启":"关闭",v->startActivity(new Intent(this,UsbAudioActivity.class))));
         connection.addView(ui.row("\u6743\u9650\u7ba1\u7406","",v->permissions()));
-        connection.addView(ui.row("\u58f0\u97f3\u4f7f\u7528\u8bf4\u660e","",v->message("\u58f0\u97f3\u4f7f\u7528\u8bf4\u660e","\u58f0\u97f3\u6cbf\u7528\u624b\u673a\u4e0e\u8f66\u673a\u7684\u84dd\u7259\u8fde\u63a5\u3002\u5148\u5728\u8f66\u673a\u6253\u5f00\u84dd\u7259\u97f3\u4e50\uff0c\u518d\u64ad\u653e\u624b\u673a\u97f3\u4e50\u6216\u5bfc\u822a\u8bed\u97f3\u3002从车载主页打开手机上的音乐应用播放即可。")));
+        connection.addView(ui.row("声音使用说明","",v->message("声音使用说明","默认通过手机与车机的蓝牙连接播放。USB 声音可在“USB 声音（试验）”中测试并开启，仅支持允许共享的应用声音。声音采集是复制播放内容，手机或蓝牙可能仍会出声。")));
         LinearLayout help=section("\u5e2e\u52a9\u4e0e\u8bca\u65ad");
         help.addView(ui.row("\u4f7f\u7528\u6307\u5357","",v->message("\u4f7f\u7528\u6307\u5357","1. \u5f00\u542f\u8f66\u673a\u89e6\u63a7\u5e76\u8fde\u63a5\u6570\u636e\u7ebf\u3002\n2. \u70b9\u51fb\u5f00\u59cb\u6295\u5c4f\uff0c\u5728\u7cfb\u7edf\u5f39\u7a97\u6388\u6743\u5171\u4eab\u6574\u4e2a\u5c4f\u5e55\u3002\n3. \u8fdb\u5165\u5730\u56fe\u6216\u5176\u4ed6\u5e94\u7528\uff0c\u70b9\u60ac\u6d6e\u4e3b\u9875\u8fd4\u56de\u3002\n4. \u505c\u6b62\u6295\u5c4f\u540e\u6062\u590d\u624b\u673a\u65b9\u5411\u3002\n\n\u624b\u673a\u539f\u684c\u9762\u4fdd\u6301\u7cfb\u7edf\u539f\u6765\u7684\u65b9\u5411\u3002")));
         Switch record=new Switch(this);

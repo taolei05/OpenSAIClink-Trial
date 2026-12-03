@@ -1,5 +1,6 @@
 package org.opensaiclink.trial;
 
+import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.HexFormat;
@@ -108,6 +109,37 @@ public final class UsbAudioTest {
         check(PcmPacket.reply(navigation) == -1, "navigation ack not mistaken for music ack");
         byte[] unknown = start.clone(); unknown[2]++;
         check(PcmPacket.reply(unknown) == -1, "unknown command ignored");
+    }
+    private static void actualAudioWriter() throws Exception {
+        // PCM deliberately contains H.264-like start codes; the audio writer must preserve them.
+        byte[] pcm = hex("000000016511223300000167");
+        WlFrame frame = new WlFrame(17, PcmPacket.encode(pcm, PcmPacket.DATA));
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        int[] callbacks = new int[2];
+        WlPacketWriter.write(output, frame, new WlPacketWriter.Observer() {
+            @Override public void starting(int type, int payloadBytes, int firstNalType) {
+                callbacks[0]++;
+                check(type == 17 && payloadBytes == 36 && firstNalType == -1,
+                        "audio write observer does not report video NAL routing");
+            }
+            @Override public void headerWritten() {}
+            @Override public void completed(int type, int wireBytes, int firstNalType) {
+                callbacks[1]++;
+                check(type == 17 && wireBytes == 44 && firstNalType == -1,
+                        "completed audio write reports one complete WL packet");
+            }
+        });
+        check(Arrays.equals(output.toByteArray(), hex(
+                "574c110000000024aa550a000100000000000000140000000000011044ac0000"
+                + "000000016511223300000167")),
+                "actual packet writer matches golden type-17 wire without splitting PCM at NAL-like bytes");
+        check(callbacks[0] == 1 && callbacks[1] == 1, "PCM uses one outer packet, not type-6 NAL splitting");
+        AtomicReference<WlFrame> parsed = new AtomicReference<>();
+        int[] frames = {0};
+        byte[] wire = output.toByteArray();
+        new WlFrame.Parser().feed(wire, wire.length, value -> { parsed.set(value); frames[0]++; });
+        check(frames[0] == 1, "actual wire parses as exactly one audio frame");
+        sameFrame(parsed.get(), frame, "actual audio writer preserves header and all PCM bytes");
     }
     private static void tone() {
         int peak = 0, crossings = 0, previous = 0;
@@ -334,6 +366,8 @@ public final class UsbAudioTest {
         VideoQueue queue = new VideoQueue(3);
         try {
             rejects(() -> queue.beginAudio(null), "null media-start boundary rejected");
+            rejects(() -> queue.beginAudio(new WlFrame(6, new byte[]{0x65})),
+                    "video frame cannot be used as an audio media-start boundary");
             long token = begin(queue, media("valid-start-after-invalid"));
             check(queue.audio(token, chunk(321)), "valid producer remains usable after invalid begin");
             check(chunkId(queue.take()) == 321, "invalid begin did not enqueue hidden lifecycle state");
@@ -346,6 +380,8 @@ public final class UsbAudioTest {
             long token = begin(queue, media("start"));
             check(queue.audio(token, chunk(401)), "data queued before malformed stop");
             rejects(() -> queue.endAudio(token, null), "null media-stop boundary rejected");
+            rejects(() -> queue.endAudio(token, new WlFrame(6, new byte[]{0x65})),
+                    "video frame cannot be used as an audio media-stop boundary");
             check(queue.audio(token, chunk(402)), "invalid end must not deactivate the active producer");
             check(chunkId(queue.take()) == 401, "invalid end must not discard queued data");
             check(chunkId(queue.take()) == 402, "invalid end must not append a hidden END marker");
@@ -381,6 +417,7 @@ public final class UsbAudioTest {
             return;
         }
         packets();
+        actualAudioWriter();
         replies();
         tone();
         lifecycle();

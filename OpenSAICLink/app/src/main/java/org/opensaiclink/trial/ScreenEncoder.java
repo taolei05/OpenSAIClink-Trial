@@ -133,6 +133,7 @@ public final class ScreenEncoder {
         try{MediaCodec active=codec;if(running && active!=null){Bundle b=new Bundle();b.putInt(MediaCodec.PARAMETER_KEY_REQUEST_SYNC_FRAME,0);active.setParameters(b);}}
         catch(Exception e){Trace.log("SYNC_REQUEST_ERROR",e.toString());}
     }
+    MediaProjection projection(){return projection;}
     public void stop(){
         if(stopping)return;stopping=true;
         if(display!=null){display.release();display=null;}

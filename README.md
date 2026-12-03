@@ -8,6 +8,8 @@
 - [1.1.0 发布说明](OpenSAICLink/docs/releases/1.1.0.md) · [更新日志](CHANGELOG.md)
 - [开发与构建](OpenSAICLink/README.md) · [构建与签名](OpenSAICLink/docs/构建与签名.md) · [使用与实车检查](OpenSAICLink/docs/使用说明与实车检查.md)
 
+当前源码新增 [USB 声音试验与独立声音日志导出](OpenSAICLink/docs/USB音频试验.md)（1.1.1-usb-audio1，默认关闭，待实车验证）。
+
 ## 主要功能
 
 - 车载主页采用左侧快捷栏和应用网格，横屏每页八个图标，左右滑动继续浏览；应用数量不再限制为八个。

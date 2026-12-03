@@ -52,6 +52,11 @@ public final class AoaTransport {
     public String pendingWrite(){return "type="+writingType+" nal="+writingNal+" payload="+writingBytes
             +" headerDone="+headerDone+" pendingMs="+writeStallMillis();}
     public void resetVideo(){queue.resetVideo();}
+    public long beginAudio(WlFrame mediaStart){return open.get()?queue.beginAudio(mediaStart):0;}
+    public boolean audio(long token,byte[] pcm){return open.get() && queue.audio(token,pcm);}
+    public void endAudio(long token,WlFrame mediaStop){queue.endAudio(token,mediaStop);}
+    public long audioDropped(){return queue.audioDropped();}
+    public void drainAudio(long timeoutMillis)throws InterruptedException{queue.drainAudio(timeoutMillis);}
     private void readLoop(){
         WlFrame.Parser parser=new WlFrame.Parser();byte[] buffer=new byte[16384];
         try{
@@ -83,9 +88,12 @@ public final class AoaTransport {
                         if(type==6){
                             Status.videoPacketsWritten.incrementAndGet();
                             if(videoPacketsLogged++<12)Trace.log("TX_VIDEO_PACKET","nal="+nal+" wireBytes="+length+" writeMs="+elapsed);
+                        }else if(type==17){
+                            Status.audioWritten.incrementAndGet();
                         }
                     }
                 });
+                queue.written(frame);
                 if(frame.type==6){
                     Status.videoWritten.incrementAndGet();
                     Status.writeMs=SystemClock.elapsedRealtime()-frameStart;

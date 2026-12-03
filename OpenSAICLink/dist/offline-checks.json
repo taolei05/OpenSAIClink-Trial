@@ -4,7 +4,8 @@
     "PASS 2716 E5 checks; 2698 real touch events, 9 two-pointer starts",
     "PASS 3621 E6 checks; 1716 real events, 25 inconsistent UP coordinates corrected",
     "PASS 2624 formal layout/migration/session assertions",
-    "PASS 715 USB audio protocol/queue/tone assertions; head-unit output untested"
+    "PASS 723 USB audio protocol/queue/tone assertions; head-unit output untested",
+    "PASS 1268 independent audio log filtering/rotation/private ZIP assertions"
   ],
   "phoneOrEmulatorUsed": false
 }

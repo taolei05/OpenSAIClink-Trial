@@ -1,4 +1,6 @@
-# OpenSAICLink 1.1.0
+# OpenSAICLink
+
+当前源码包含 **1.1.1-usb-audio1** 测试功能：默认关闭的 USB 应用声音、三秒测试音及独立声音日志导出。入口和验证边界见 [USB 声音试验](docs/USB音频试验.md)。GitHub 正式发布仍为 1.1.0。
 
 本目录是当前 Android 应用工程，使用 Java 17 与 Android Views，无第三方运行时依赖。基于上游 E6/RC 投屏核心，增加 CarPlay 风格分页主页、自定义壁纸和应用管理。
 
@@ -10,7 +12,7 @@
 
 | 项目 | 值 |
 | --- | --- |
-| versionName / versionCode | 1.1.0 / 107 |
+| 当前源码 versionName / versionCode | 1.1.1-usb-audio1 / 108 |
 | 包名 | `org.opensaiclink.trial` |
 | 最低系统 / 目标 SDK | Android 14（34）/ 36 |
 | UI 与语言 | 原生 Android Views / Java 17 |

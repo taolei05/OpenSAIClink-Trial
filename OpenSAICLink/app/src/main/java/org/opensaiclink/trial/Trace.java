@@ -9,6 +9,7 @@ import java.util.*;
 import java.util.zip.*;
 public final class Trace {
     private static File directory,logFile;
+    private static AudioLog audioLog;
     private static final ArrayDeque<String> tail=new ArrayDeque<>();
     private static final int LIMIT=1024*1024;
     public static synchronized void init(Context c){
@@ -16,7 +17,8 @@ public final class Trace {
         directory=new File(c.getFilesDir(),"diagnostics-v1");
         directory.mkdirs();
         logFile=new File(directory,"session.log");
-        log("START","1.0.0-rc1 Android="+Build.VERSION.SDK_INT+" model="+Build.MODEL);
+        audioLog=new AudioLog(directory,256*1024);
+        log("START",BuildConfig.VERSION_NAME+" Android="+Build.VERSION.SDK_INT+" model="+Build.MODEL);
     }
     public static synchronized void log(String event,String detail){
         String line=new SimpleDateFormat("MM-dd HH:mm:ss.SSS",Locale.US).format(new Date())+" "+event+" "+detail.replace('\n',' ').replace('\r',' ');
@@ -24,6 +26,8 @@ public final class Trace {
         tail.add(line);
         while(tail.size()>30)tail.remove();
         Log.i("OpenSAICLink",line);
+        if(audioLog!=null && AudioLog.accepts(event))try{audioLog.log(line);}
+        catch(IOException e){Log.e("OpenSAICLink","Audio diagnostic write failed",e);}
         if(logFile==null)return;
         try{
             if(logFile.length()>LIMIT){
@@ -80,5 +84,10 @@ public final class Trace {
                 zip.closeEntry();
             }
         }
+    }
+    public static void exportAudio(OutputStream output,String snapshot)throws IOException{
+        AudioLog current=audioLog;
+        if(current==null)throw new IOException("Audio diagnostics not initialized");
+        current.export(output,snapshot);
     }
 }

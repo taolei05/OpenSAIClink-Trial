@@ -13,6 +13,8 @@ public final class LinkService extends Service {
     public static final String CAPTURE="org.opensaiclink.trial.CAPTURE";
     public static final String STOP="org.opensaiclink.trial.STOP";
     public static final String MAP="org.opensaiclink.trial.MAP";
+    public static final String AUDIO_TONE="org.opensaiclink.trial.AUDIO_TONE";
+    public static final String AUDIO_STOP="org.opensaiclink.trial.AUDIO_STOP";
     public static final String SESSION_STOPPED="org.opensaiclink.trial.SESSION_STOPPED";
     public static final String GRANT="grant";
     private final Handler main=new Handler(Looper.getMainLooper());
@@ -21,10 +23,12 @@ public final class LinkService extends Service {
     private AoaTransport transport;
     private WelinkSession session;
     private volatile ScreenEncoder encoder;
+    private UsbAudio audio;
     private volatile boolean destroyed;
     private boolean receiverRegistered;
     private long lastVideo;
     private int ticks;
+    private int audioRepliesLogged;
     private SessionState.Stage terminal=SessionState.Stage.IDLE;
     private String terminalMessage="";
     private final BroadcastReceiver detachReceiver=new BroadcastReceiver(){
@@ -54,6 +58,11 @@ public final class LinkService extends Service {
                     +" maxPointers="+Status.touchMaxPointers
                     +" touchRx="+Status.touchReceived.get()+" touchDone="+Status.touchDispatched.get()
                     +" dropped="+(transport==null?0:transport.dropped()));
+            if(ticks%5==0 && (Status.audioActive || Status.audioWritten.get()>0))
+                Trace.log("USB_AUDIO_STATS","state="+Status.audioStage+" captured="+Status.audioCaptured.get()
+                        +" written="+Status.audioWritten.get()+" acks="+Status.audioAcks.get()
+                        +" dropped="+(transport==null?0:transport.audioDropped()));
+            if(transport!=null)Status.audioDropped=transport.audioDropped();
             main.postDelayed(this,1000);
         }
     };
@@ -84,6 +93,20 @@ public final class LinkService extends Service {
         String action=intent.getAction();
         try{
             if(STOP.equals(action)){stopWith(SessionState.Stage.IDLE,"");return START_NOT_STICKY;}
+            if(AUDIO_STOP.equals(action)){
+                new SettingsStore(this).setOption(UsbAudio.OPTION,false);
+                worker.post(()->stopAudio("USB 声音已关闭"));
+                if(!Status.capturing && transport==null)stopSelf();
+                return START_NOT_STICKY;
+            }
+            if(AUDIO_TONE.equals(action)){
+                if(!Status.capturing || !Status.usbOpen || !Status.configured || Status.huPaused){
+                    Status.audioStage="请先连接车机并开始投屏后测试声音";
+                    Toast.makeText(this,Status.audioStage,Toast.LENGTH_LONG).show();
+                    if(transport==null)stopSelf();
+                }else worker.post(()->startAudio(true));
+                return START_NOT_STICKY;
+            }
             if(CONNECT.equals(action)){
                 if(Status.capturing && Status.localTest)throw new IllegalStateException("Stop local test before USB connection");
                 if(transport!=null && transport.isOpen())return START_NOT_STICKY;
@@ -115,7 +138,19 @@ public final class LinkService extends Service {
     }
     private void connect(UsbManager manager,UsbAccessory accessory)throws Exception{
         transport=new AoaTransport(new AoaTransport.Listener(){
-            @Override public void frame(WlFrame frame){WelinkSession current=session;if(!destroyed && current!=null)current.receive(frame);}
+            @Override public void frame(WlFrame frame){
+                if(destroyed)return;
+                if(frame.type==13 || frame.type==17){
+                    int reply=PcmPacket.reply(frame.payload);
+                    if(Status.audioWritten.get()>0 && audioRepliesLogged++<12)
+                        Trace.log("USB_AUDIO_RX","type="+frame.type+" bytes="+frame.payload.length+" recognized="+(reply!=-1));
+                    if(reply!=-1 && Status.audioWritten.get()>0){
+                        Status.audioAcks.incrementAndGet();
+                        Trace.log("USB_AUDIO_ACK","type="+frame.type+" command="+reply+"; audible output unconfirmed");
+                    }
+                }
+                WelinkSession current=session;if(current!=null)current.receive(frame);
+            }
             @Override public void closed(String reason){main.post(()->{
                 Trace.log("USB_CLOSED",reason);stopWith(SessionState.Stage.DISCONNECTED,"\u8f66\u673a\u8fde\u63a5\u5df2\u7ed3\u675f\uff0c\u8bf7\u91cd\u65b0\u8fde\u63a5");
             });}
@@ -134,11 +169,19 @@ public final class LinkService extends Service {
                 if(paused)RemoteTouchService.releaseCurrent();
                 Trace.log("HU_SOURCE",paused?"Paused by head unit":"Resumed by head unit");
                 ScreenEncoder current=encoder;if(!paused && current!=null)current.requestKeyFrame();
+                worker.post(()->{
+                    if(paused)stopAudio("车机切出，USB 声音已暂停");
+                    else worker.postDelayed(()->startAudio(false),200);
+                });
             }
         });
         Status.configured=false;Status.huPaused=false;
         Status.rxFrames.set(0);Status.bytesWritten.set(0);Status.videoWritten.set(0);Status.videoPacketsWritten.set(0);
         Status.touchReceived.set(0);Status.touchDispatched.set(0);
+        Status.audioWritten.set(0);Status.audioCaptured.set(0);Status.audioAcks.set(0);Status.audioActive=false;
+        Status.audioNonSilent.set(0);Status.audioPeak=0;Status.audioDropped=0;
+        audioRepliesLogged=0;
+        Status.audioStage=new SettingsStore(this).option(UsbAudio.OPTION,false)?"等待投屏后采集应用声音":"USB 声音已关闭";
         transport.open(manager,accessory);if(destroyed){transport.close();return;}Status.usbOpen=true;SessionController.state.usb();SessionController.publish();Status.stage="USB open; waiting for HU messages";
         Trace.log("USB_OPEN","manufacturer="+accessory.getManufacturer()+" model="+accessory.getModel()+" version="+accessory.getVersion());
         main.post(()->{if(!destroyed)foreground(false);});
@@ -179,9 +222,30 @@ public final class LinkService extends Service {
             if(destroyed){encoder.stop();Status.capturing=false;return;}
             Status.capturing=true;Status.captureStage=local?"Local capture active; USB not tested":"Capture active; car display needs visual check";
             if(!local)main.postDelayed(()->{if(session!=null && Status.capturing)session.resume("");},1000);
+            if(!local)worker.postDelayed(()->startAudio(false),1200);
         }catch(Exception e){
             Trace.log("CAPTURE_START_ERROR",e.toString());stopWith(SessionState.Stage.ERROR,"\u5c4f\u5e55\u5171\u4eab\u65e0\u6cd5\u542f\u52a8\uff0c\u8bf7\u91cd\u65b0\u6388\u6743\u540e\u91cd\u8bd5");
         }
+    }
+    private void startAudio(boolean tone){
+        if(destroyed || !Status.capturing || !Status.usbOpen || !Status.configured || Status.huPaused || transport==null)return;
+        if(!tone && !new SettingsStore(this).option(UsbAudio.OPTION,false))return;
+        if(audio!=null && audio.running()){
+            if(tone)main.post(()->Toast.makeText(this,"请先停止当前 USB 声音，再发送测试音",Toast.LENGTH_LONG).show());
+            return;
+        }
+        try{
+            audio=new UsbAudio(this,encoder==null?null:encoder.projection(),transport,tone);
+            audio.start(tone);
+        }catch(Exception e){
+            Status.audioStage="USB 声音未启动："+e.getMessage();Trace.log("USB_AUDIO_UNAVAILABLE",e.toString());
+            main.post(()->Toast.makeText(this,Status.audioStage,Toast.LENGTH_LONG).show());
+        }
+        SessionController.publish();
+    }
+    private void stopAudio(String reason){
+        if(audio!=null){audio.stop(reason);audio=null;}
+        Status.audioActive=false;Status.audioStage=reason;SessionController.publish();
     }
     private void stopWith(SessionState.Stage outcome,String message){main.post(()->{if(destroyed)return;terminal=outcome;terminalMessage=message;SessionController.state.stop();SessionController.publish();Status.capturing=false;RemoteTouchService.releaseCurrent();stopSelf();});}
     @Override public void onDestroy(){
@@ -191,8 +255,12 @@ public final class LinkService extends Service {
         RemoteTouchService.releaseCurrent();
         sendBroadcast(new Intent(SESSION_STOPPED).setPackage(getPackageName()));
         new Thread(()->{
-            try{if(transport!=null)transport.close();}catch(Exception e){Trace.log("CLOSE_USB_ERROR",e.toString());}
             worker.post(()->{
+                try{
+                    stopAudio("投屏已结束，USB 声音已停止");
+                    if(transport!=null){transport.resetVideo();transport.drainAudio(200);}
+                }catch(Exception e){Trace.log("USB_AUDIO_CLOSE_ERROR",e.toString());}
+                finally{if(transport!=null)transport.close();}
                 try{if(encoder!=null)encoder.stop();}
                 catch(Exception e){Trace.log("CLOSE_CAPTURE_ERROR",e.toString());}
                 finally{
