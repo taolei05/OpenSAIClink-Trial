@@ -21,11 +21,11 @@ public final class MainActivity extends Activity implements SessionController.Ob
     private GlassUi ui;
     private SettingsStore settings;
     private LinearLayout root,body,nav;
-    private int tab,picking;
+    private int tab,appPage;
     private HomeLayout draft,saved;
     private TextView connectionTitle,connectionHint,usbValue,touchValue,shareValue;
     private Button primary,stopButton;
-    private boolean registered,resumed,autoHome,usbPending,exportVideo;
+    private boolean registered,resumed,autoHome,usbPending,exportVideo,wallpaperBusy,editingApps;
     private final BroadcastReceiver receiver=new BroadcastReceiver(){
         public void onReceive(Context c,Intent i){
             if(!USB_PERMISSION.equals(i.getAction()))return;
@@ -52,7 +52,8 @@ public final class MainActivity extends Activity implements SessionController.Ob
         }
         if(state!=null){
             tab=state.getInt("tab");
-            picking=state.getInt("picking");
+            appPage=state.getInt("appPage");
+            editingApps=state.getBoolean("editingApps");
             autoHome=state.getBoolean("autoHome");
             exportVideo=state.getBoolean("exportVideo");
             try{
@@ -172,65 +173,69 @@ public final class MainActivity extends Activity implements SessionController.Ob
         return draft!=null&&!draft.equals(saved);
     }
     private void appsPage(){
-        heading("\u8f66\u8f7d\u5e94\u7528","\u516b\u4e2a\u5e94\u7528\u4f4d\u7531\u4f60\u5b89\u6392\uff0c\u957f\u6309\u62d6\u52a8\u6392\u5e8f");
+        heading("车载应用","左右滑动翻页，长按图标进入编辑");
         LinearLayout panel=ui.card();
-        panel.addView(ui.text("\u4e3b\u9875\u5e03\u5c40",17,ui.ink));
-        for(int row=0;row<3;row++){
-            LinearLayout line=new LinearLayout(this);
-            ui.add(panel,line,112,8);
-            for(int col=0;col<3;col++){
-                final int index=row*3+col;
-                View tile=ui.tile(draft.get(index),index,true,v->{
-                    if(index==5)toast("\u5168\u90e8\u5e94\u7528\u4e3a\u56fa\u5b9a\u5165\u53e3");
-                    else editCell(index);
-                }
-                ,index==5?null:v->{
-                    v.startDragAndDrop(ClipData.newPlainText("cell",Integer.toString(index)),new View.DragShadowBuilder(v),Integer.valueOf(index),0);
-                    return true;
-                }
-                );
-                tile.setOnDragListener((v,event)->{
-                    if(index==5 || !(event.getLocalState() instanceof Integer))return false;
-                    switch(event.getAction()){
-                        case DragEvent.ACTION_DRAG_ENTERED:v.setAlpha(.6f);
-                        break;
-                        case DragEvent.ACTION_DRAG_EXITED:case DragEvent.ACTION_DRAG_ENDED:v.setAlpha(1);
-                        break;
-                        case DragEvent.ACTION_DROP:int from=(Integer)event.getLocalState();
-                        draft=draft.move(from,index);
-                        v.post(this::render);
-                        break;
-                    }
-                    return true;
-                }
-                );
-                LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-1,1);
-                lp.setMargins(ui.dp(3),0,ui.dp(3),0);
-                line.addView(tile,lp);
-            }
-        }
+        LinearLayout tools=new LinearLayout(this);
+        tools.setGravity(Gravity.CENTER_VERTICAL);
+        tools.addView(ui.text("主页布局",17,ui.ink),new LinearLayout.LayoutParams(0,-2,1));
+        if(editingApps)tools.addView(ui.button("完成",false,v->{editingApps=false;render();}),new LinearLayout.LayoutParams(ui.dp(72),ui.dp(40)));
+        panel.addView(tools);
+        AppPager pager=new AppPager(this,draft.visibleEditableCells(),3,true,this::editableAppTile);
+        int rows=Math.min(3,(draft.size()+3)/3);
+        ui.add(panel,pager,Math.max(1,rows)*120,8);
+        TextView pages=ui.text("",13,ui.muted);
+        pages.setGravity(Gravity.CENTER);
+        pages.setMinHeight(ui.dp(40));
+        int selectedPage=appPage;
+        pager.observe(page->{appPage=page;pages.setText("‹  "+(page+1)+" / "+pager.pageCount()+"  ›");});
+        pages.setOnClickListener(v->pager.showPage((pager.currentPage()+1)%pager.pageCount(),true));
+        panel.addView(pages,new LinearLayout.LayoutParams(-1,-2));
+        pager.showPage(selectedPage,false);
         ui.add(body,panel,-2,20);
-        ui.add(body,ui.text(dirty()?"\u5e03\u5c40\u6709\u672a\u4fdd\u5b58\u7684\u4fee\u6539":"\u70b9\u51fb\u5e94\u7528\u4f4d\u66f4\u6362\uff0c\u957f\u6309\u62d6\u52a8\u5230\u65b0\u4f4d\u7f6e",13,ui.muted),-2,14);
-        ui.add(body,ui.button("\u4fdd\u5b58\u5e03\u5c40",true,v->{
-            if(saveDraft())toast("\u4e3b\u9875\u5e03\u5c40\u5df2\u4fdd\u5b58");
-            render();
-        }
-        ),54,14);
-        ui.add(body,ui.button("\u9884\u89c8\u5df2\u4fdd\u5b58\u7684\u4e3b\u9875",false,v->leaveDraft(()->startActivity(CarHomeActivity.intent(this).putExtra("preview",true)))),50,10);
+        ui.add(body,ui.text(editingApps?"点击 × 从主页移除，点击完成退出编辑":"添加后自动保存，长按图标管理应用",13,ui.muted),-2,14);
+        ui.add(body,ui.button("预览车载主页",false,v->leaveDraft(()->startActivity(CarHomeActivity.intent(this).putExtra("preview",true)))),50,10);
     }
-    private void editCell(int index){
-        picking=index;
-        new AlertDialog.Builder(this).setTitle("\u5e94\u7528\u4f4d\u7f6e "+(index+1)).setItems(new String[]{
-            "\u9009\u62e9\u5e94\u7528","\u6e05\u7a7a\u4f4d\u7f6e"
-        }
-        ,(d,w)->{
-            if(w==0)startActivityForResult(new Intent(this,AppPickerActivity.class).putExtra("pick",true),200);
-            else {
-                draft=draft.with(index,"");
-                render();
-            }
-        }
-        ).show();
+    private View editableAppTile(int index){
+        String pkg=draft.get(index);
+        View tile=ui.tile(pkg,index,true,v->{
+            if(pkg.isEmpty())pickApplication();else if(!editingApps)AppLauncher.open(this,pkg);
+        },pkg.isEmpty()?null:v->{
+            editingApps=true;
+            render();
+            return true;
+        });
+        if(!editingApps||pkg.isEmpty())return tile;
+        FrameLayout wrapper=new FrameLayout(this);
+        wrapper.addView(tile,new FrameLayout.LayoutParams(-1,-1));
+        FrameLayout remove=new FrameLayout(this);
+        TextView cross=ui.text("×",23,0xffffffff);
+        cross.setGravity(Gravity.CENTER);
+        cross.setIncludeFontPadding(false);
+        android.graphics.drawable.GradientDrawable badge=new android.graphics.drawable.GradientDrawable();
+        badge.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+        badge.setColor(0xffe3434d);
+        cross.setBackground(badge);
+        remove.addView(cross,new FrameLayout.LayoutParams(ui.dp(28),ui.dp(28),Gravity.CENTER));
+        remove.setContentDescription("移除 "+ui.appName(pkg,index));
+        remove.setFocusable(true);
+        remove.setOnClickListener(v->{
+            HomeLayout next=draft.with(index,"");
+            if(settings.save(next)){draft=saved=next;render();toast("已从主页移除");}
+            else toast("保存失败，请重试");
+        });
+        wrapper.addView(remove,new FrameLayout.LayoutParams(ui.dp(48),ui.dp(48)));
+        wrapper.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{
+            View image=((LinearLayout)tile).getChildAt(0);
+            remove.setX(Math.max(0,image.getRight()-ui.dp(24)));
+            remove.setY(Math.max(0,image.getTop()-ui.dp(24)));
+        });
+        return wrapper;
+    }
+    private void pickApplication(){
+        java.util.ArrayList<String> existing=new java.util.ArrayList<>();
+        for(int i=0;i<draft.size();i++)existing.add(draft.get(i));
+        startActivityForResult(new Intent(this,AppPickerActivity.class).putExtra("pick",true)
+                .putStringArrayListExtra("existing_packages",existing),200);
     }
     private boolean saveDraft(){
         if(!settings.save(draft)){
@@ -278,6 +283,7 @@ public final class MainActivity extends Activity implements SessionController.Ob
             render();
         }
         ).show()));
+        display.addView(ui.row("车载壁纸",wallpaperBusy?"正在处理…":CarWallpaper.hasCustom(this)?"自定义":"默认",v->chooseWallpaper()));
         display.addView(ui.row("\u753b\u9762\u6bd4\u4f8b",settings.option("fill_display",false)?"\u94fa\u6ee1\u8f66\u673a":"\u5b8c\u6574\u663e\u793a",v->new AlertDialog.Builder(this).setTitle("\u753b\u9762\u6bd4\u4f8b").setSingleChoiceItems(new String[]{
             "\u5b8c\u6574\u663e\u793a\uff08\u4fdd\u7559\u6bd4\u4f8b\uff09","\u94fa\u6ee1\u8f66\u673a\uff08\u53ef\u80fd\u62c9\u5bbd\u753b\u9762\uff09"
         }
@@ -296,7 +302,7 @@ public final class MainActivity extends Activity implements SessionController.Ob
         toggle(display,"\u6295\u5c4f\u65f6\u81ea\u52a8\u65cb\u8f6c","landscape",true,true);
         LinearLayout connection=section("\u8fde\u63a5");
         connection.addView(ui.row("\u6743\u9650\u7ba1\u7406","",v->permissions()));
-        connection.addView(ui.row("\u58f0\u97f3\u4f7f\u7528\u8bf4\u660e","",v->message("\u58f0\u97f3\u4f7f\u7528\u8bf4\u660e","\u58f0\u97f3\u6cbf\u7528\u624b\u673a\u4e0e\u8f66\u673a\u7684\u84dd\u7259\u8fde\u63a5\u3002\u5148\u5728\u8f66\u673a\u6253\u5f00\u84dd\u7259\u97f3\u4e50\uff0c\u518d\u64ad\u653e\u624b\u673a\u97f3\u4e50\u6216\u5bfc\u822a\u8bed\u97f3\u3002\u97f3\u4e50\u5165\u53e3\u7528\u4e8e\u6253\u5f00\u4f60\u9009\u62e9\u7684\u624b\u673a\u5e94\u7528\u3002")));
+        connection.addView(ui.row("\u58f0\u97f3\u4f7f\u7528\u8bf4\u660e","",v->message("\u58f0\u97f3\u4f7f\u7528\u8bf4\u660e","\u58f0\u97f3\u6cbf\u7528\u624b\u673a\u4e0e\u8f66\u673a\u7684\u84dd\u7259\u8fde\u63a5\u3002\u5148\u5728\u8f66\u673a\u6253\u5f00\u84dd\u7259\u97f3\u4e50\uff0c\u518d\u64ad\u653e\u624b\u673a\u97f3\u4e50\u6216\u5bfc\u822a\u8bed\u97f3\u3002从车载主页打开手机上的音乐应用播放即可。")));
         LinearLayout help=section("\u5e2e\u52a9\u4e0e\u8bca\u65ad");
         help.addView(ui.row("\u4f7f\u7528\u6307\u5357","",v->message("\u4f7f\u7528\u6307\u5357","1. \u5f00\u542f\u8f66\u673a\u89e6\u63a7\u5e76\u8fde\u63a5\u6570\u636e\u7ebf\u3002\n2. \u70b9\u51fb\u5f00\u59cb\u6295\u5c4f\uff0c\u5728\u7cfb\u7edf\u5f39\u7a97\u6388\u6743\u5171\u4eab\u6574\u4e2a\u5c4f\u5e55\u3002\n3. \u8fdb\u5165\u5730\u56fe\u6216\u5176\u4ed6\u5e94\u7528\uff0c\u70b9\u60ac\u6d6e\u4e3b\u9875\u8fd4\u56de\u3002\n4. \u505c\u6b62\u6295\u5c4f\u540e\u6062\u590d\u624b\u673a\u65b9\u5411\u3002\n\n\u624b\u673a\u539f\u684c\u9762\u4fdd\u6301\u7cfb\u7edf\u539f\u6765\u7684\u65b9\u5411\u3002")));
         Switch record=new Switch(this);
@@ -364,6 +370,34 @@ public final class MainActivity extends Activity implements SessionController.Ob
                     nextCaptureNotice();
                     render();
                 }).show();
+    }
+    private void chooseWallpaper(){
+        if(wallpaperBusy){toast("正在处理壁纸，请稍候");return;}
+        new AlertDialog.Builder(this).setTitle("车载壁纸").setItems(new String[]{"从手机选择图片","恢复默认壁纸","预览车载主页"},(dialog,which)->{
+            if(which==0){
+                try{startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE),201);}
+                catch(ActivityNotFoundException e){toast("未找到图片选择器");}
+            }else if(which==1){
+                try{CarWallpaper.clear(this);render();toast("已恢复默认壁纸");}
+                catch(IOException e){toast("恢复失败，请重试");}
+            }else startActivity(CarHomeActivity.intent(this).putExtra("preview",true));
+        }).show();
+    }
+    private void importWallpaper(Uri uri){
+        wallpaperBusy=true;
+        render();
+        new Thread(()->{
+            boolean success;
+            try{CarWallpaper.save(getApplicationContext(),uri);success=true;}
+            catch(IOException|RuntimeException e){success=false;}
+            final boolean saved=success;
+            runOnUiThread(()->{
+                wallpaperBusy=false;
+                if(isFinishing()||isDestroyed())return;
+                render();
+                toast(saved?"壁纸已更新":"无法读取这张图片，请选择其他图片");
+            });
+        },"wallpaper-import").start();
     }
     private void nextCaptureNotice(){
         if(Status.capturing)toast("\u5df2\u4fdd\u5b58\uff0c\u4e0b\u6b21\u6295\u5c4f\u751f\u6548");
@@ -460,11 +494,21 @@ public final class MainActivity extends Activity implements SessionController.Ob
     }
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
+        if(request==201){
+            if(result==RESULT_OK&&data!=null&&data.getData()!=null)importWallpaper(data.getData());
+            return;
+        }
         if(request==200&&result==RESULT_OK&&data!=null){
-            String pkg=data.getStringExtra("package");
-            if(pkg!=null){
-                draft=draft.with(picking,pkg);
-                render();
+            java.util.ArrayList<String> packages=data.getStringArrayListExtra("packages");
+            if(packages==null){
+                packages=new java.util.ArrayList<>();
+                String single=data.getStringExtra("package");
+                if(single!=null)packages.add(single);
+            }
+            if(!packages.isEmpty()){
+                HomeLayout next=draft.addAll(packages).available(pkg->getPackageManager().getLaunchIntentForPackage(pkg)!=null);
+                if(settings.save(next)){draft=saved=next;render();}
+                else toast("保存失败，请重试");
             }
         }
         else if(request==100){
@@ -539,7 +583,8 @@ public final class MainActivity extends Activity implements SessionController.Ob
     @Override protected void onSaveInstanceState(Bundle b){
         super.onSaveInstanceState(b);
         b.putInt("tab",tab);
-        b.putInt("picking",picking);
+        b.putInt("appPage",appPage);
+        b.putBoolean("editingApps",editingApps);
         b.putBoolean("autoHome",autoHome);
         b.putBoolean("exportVideo",exportVideo);
         if(draft!=null){

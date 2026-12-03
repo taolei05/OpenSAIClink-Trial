@@ -2,8 +2,10 @@ package org.opensaiclink.trial;
 import android.content.*;
 import org.json.JSONObject;
 public final class SettingsStore {
+    private final Context context;
     private final SharedPreferences formal,legacy;
     public SettingsStore(Context c){
+        context=c.getApplicationContext();
         formal=c.getSharedPreferences("formal",0);
         legacy=c.getSharedPreferences("trial",0);
         migrate();
@@ -25,7 +27,7 @@ public final class SettingsStore {
                 return ok;
             }
             public boolean install(String layout){
-                boolean ok=formal.edit().putString("layout",layout).putInt("schema",1).commit();
+                boolean ok=formal.edit().putString("layout",layout).putInt("schema",2).commit();
                 if(!ok)formal.edit().remove("schema").apply();
                 return ok;
             }
@@ -34,10 +36,14 @@ public final class SettingsStore {
         if(!legacy.contains("fill_display"))legacy.edit().putBoolean("fill_display",false).apply();
     }
     public HomeLayout layout(){
-        return HomeLayout.initial(formal.getInt("schema",0),formal.getString("layout",""),legacy.getAll());
+        return HomeLayout.initial(formal.getInt("schema",0),formal.getString("layout",""),legacy.getAll())
+                .available(pkg->context.getPackageManager().getLaunchIntentForPackage(pkg)!=null);
     }
     public boolean save(HomeLayout value){
-        return formal.edit().putString("layout",value.encode()).commit();
+        SharedPreferences.Editor editor=formal.edit();
+        if(formal.getInt("schema",0)<2&&!formal.contains("v1_layout_backup"))
+            editor.putString("v1_layout_backup",formal.getString("layout",""));
+        return editor.putString("layout",value.encode()).putInt("schema",2).commit();
     }
     public String theme(){
         return formal.getString("theme","system");

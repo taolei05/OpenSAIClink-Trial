@@ -102,20 +102,20 @@ public final class GlassUi {
     }
     public Drawable appIcon(String pkg,int index){
         try{
-            if(!pkg.isEmpty()&&!"#all".equals(pkg))return c.getPackageManager().getApplicationIcon(pkg);
+            if(!pkg.isEmpty()&&!"#all".equals(pkg))return new CarAppIcon(c.getPackageManager().getApplicationIcon(pkg));
         }
         catch(Exception ignored){
         }
-        return new Symbol(index==5?"grid":index==2&&pkg.isEmpty()?"music":"plus",accent);
+        return new Symbol(index==HomeLayout.ALL?"grid":pkg.isEmpty()?"plus":"missing",accent);
     }
     public String appName(String pkg,int index){
-        if(index==5)return "\u5168\u90e8\u5e94\u7528";
-        if(pkg.isEmpty())return index==2?"\u9009\u62e9\u97f3\u4e50\u5e94\u7528":"\u6dfb\u52a0\u5e94\u7528";
+        if(index==HomeLayout.ALL)return "\u5168\u90e8\u5e94\u7528";
+        if(pkg.isEmpty())return "\u6dfb\u52a0\u5e94\u7528";
         try{
             return c.getPackageManager().getApplicationLabel(c.getPackageManager().getApplicationInfo(pkg,0)).toString();
         }
         catch(Exception ignored){
-            return "com.autonavi.minimap".equals(pkg)?"\u9ad8\u5fb7\u5730\u56fe \u00b7 \u672a\u5b89\u88c5":"com.baidu.BaiduMap".equals(pkg)?"\u767e\u5ea6\u5730\u56fe \u00b7 \u672a\u5b89\u88c5":"\u5e94\u7528\u672a\u5b89\u88c5";
+            return "应用";
         }
     }
     public View tile(String pkg,int index,boolean compact,View.OnClickListener click,View.OnLongClickListener hold){
@@ -200,6 +200,10 @@ public final class GlassUi {
                 c.drawLine(37,8,37,30,p);
                 c.drawOval(8,30,19,40,p);
                 c.drawOval(26,26,37,36,p);
+            }
+            else if("missing".equals(kind)){
+                c.drawRoundRect(5,5,43,43,9,9,p);
+                c.drawLine(13,35,35,13,p);
             }
             else{
                 c.drawRoundRect(5,5,43,43,11,11,p);
