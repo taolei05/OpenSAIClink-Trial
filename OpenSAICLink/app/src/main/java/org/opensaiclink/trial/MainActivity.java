@@ -139,7 +139,7 @@ public final class MainActivity extends Activity implements SessionController.Ob
         stopButton=ui.button("\u505c\u6b62\u6295\u5c4f",false,v->stopService(new Intent(this,LinkService.class)));
         ui.add(body,stopButton,50,10);
         ui.add(body,ui.button("\u9884\u89c8\u8f66\u8f7d\u4e3b\u9875",false,v->startActivity(CarHomeActivity.intent(this).putExtra("preview",true))),50,14);
-        TextView usageNote=ui.text("\u4f7f\u7528\u8bf4\u660e\uff1a\u672c\u5e94\u7528\u76ee\u524d\u5904\u4e8e\u8bd5\u9a8c\u9636\u6bb5\u3002\u6295\u5c4f\u65f6\uff0c\u90e8\u5206\u56fe\u5c42\u4e0d\u4f1a\u5728\u8f66\u673a\u4e0a\u663e\u793a\uff1b\u90e8\u5206\u5e94\u7528\u9700\u8981\u5f00\u542f\u624b\u673a\u7684\u201c\u81ea\u52a8\u65cb\u8f6c\u5c4f\u5e55\u201d\u529f\u80fd\u3002",12,ui.muted);
+        TextView usageNote=ui.text("\u4f7f\u7528\u8bf4\u660e\uff1a\u6295\u5c4f\u65f6\uff0c\u90e8\u5206\u56fe\u5c42\u4e0d\u4f1a\u5728\u8f66\u673a\u4e0a\u663e\u793a\uff1b\u90e8\u5206\u5e94\u7528\u9700\u8981\u5f00\u542f\u624b\u673a\u7684\u201c\u81ea\u52a8\u65cb\u8f6c\u5c4f\u5e55\u201d\u529f\u80fd\u3002",12,ui.muted);
         usageNote.setLineSpacing(ui.dp(3),1f);
         ui.add(body,usageNote,-2,12);
     }
@@ -326,7 +326,7 @@ public final class MainActivity extends Activity implements SessionController.Ob
         );
         help.addView(record);
         help.addView(ui.row("\u5bfc\u51fa\u8bca\u65ad",Trace.hasVideo()?"\u53ef\u9009\u5f55\u5c4f":"\u4ec5\u65e5\u5fd7",v->exportDialog()));
-        help.addView(ui.row("\u5173\u4e8e","1.0.0-rc4",v->message("OpenSAICLink","\u7248\u672c 1.0.0-rc4\n\u9762\u5411\u5df2\u9a8c\u8bc1\u7684 K80 / A7 \u8fde\u63a5\u65b9\u5f0f\u3002\n\u4ec5\u5728\u4f60\u6388\u6743\u540e\u5171\u4eab\u5c4f\u5e55\u548c\u6267\u884c\u8f66\u673a\u89e6\u63a7\u3002")));
+        help.addView(ui.row("\u5173\u4e8e",BuildConfig.VERSION_NAME,v->message("OpenSAICLink","\u7248\u672c "+BuildConfig.VERSION_NAME+"\n\u9762\u5411\u5df2\u9a8c\u8bc1\u7684 K80 / A7 \u8fde\u63a5\u65b9\u5f0f\u3002\n\u4ec5\u5728\u4f60\u6388\u6743\u540e\u5171\u4eab\u5c4f\u5e55\u548c\u6267\u884c\u8f66\u673a\u89e6\u63a7\u3002")));
     }
     private LinearLayout section(String name){
         LinearLayout card=ui.card();

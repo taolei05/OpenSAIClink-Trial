@@ -6,3 +6,5 @@
 local.properties
 *.log
 .android-user/
+/dist/*.apk
+/dist/*.apk.sha256

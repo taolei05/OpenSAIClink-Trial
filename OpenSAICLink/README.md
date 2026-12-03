@@ -1,33 +1,53 @@
-﻿# OpenSAICLink 1.0.0-rc3
+# OpenSAICLink 1.1.0
 
-RC3 移除未使用的 Kotlin 标准库，安装包从 2,242,134 字节缩小到 165,504 字节（约 162 KiB），减少 92.62%。应用功能保留，详情见 [RC3 体积优化](docs/RC3体积优化.md)。
+本目录是当前 Android 应用工程，使用 Java 17 与 Android Views，无第三方运行时依赖。基于上游 E6/RC 投屏核心，增加 CarPlay 风格分页主页、自定义壁纸和应用管理。
 
-基于已验收 E6 核心的新版应用，仍处于试验阶段。RC1 已获用户初步反馈功能正常；RC2 增加首页使用说明；RC3 优化依赖打包，投屏、触控、方向与通知中心逻辑保持原样。
+- [下载正式版 APK](https://github.com/taolei05/OpenSAIClink-Trial/releases/download/v1.1.0/OpenSAICLink-1.1.0.apk) · [Release](https://github.com/taolei05/OpenSAIClink-Trial/releases/tag/v1.1.0)
+- [发布说明](docs/releases/1.1.0.md) · [更新日志](../CHANGELOG.md)
+- [使用说明](docs/使用说明与实车检查.md) · [构建与签名](docs/构建与签名.md) · [车载主页开发说明](docs/车载主页开发说明.md)
 
-## 下载与安装
+## 版本与安装
 
-- [下载 RC3 安装包](https://github.com/ZxxXinI/OpenSAIClink-Trial/releases/download/v1.0.0-rc3/OpenSAICLink-1.0.0-rc3.apk)
-- [版本发布页](https://github.com/ZxxXinI/OpenSAIClink-Trial/releases/tag/v1.0.0-rc3)
-- [使用说明与实车检查](docs/使用说明与实车检查.md)
-- [RC3 本地检查](docs/RC3体积优化.md) · [开发记录](docs/开发记录.md) · [构建与签名](docs/构建与签名.md)
+| 项目 | 值 |
+| --- | --- |
+| versionName / versionCode | 1.1.0 / 107 |
+| 包名 | `org.opensaiclink.trial` |
+| 最低系统 / 目标 SDK | Android 14（34）/ 36 |
+| UI 与语言 | 原生 Android Views / Java 17 |
+| 发布签名 | 本 Fork 的独立签名，沿用本次开发签名 |
 
-包名 org.opensaiclink.trial，versionCode=102，沿用 E6 签名，可直接覆盖 E6、RC1 或 RC2。最低 Android 14，编译/目标 SDK 36，主要面向 REDMI K80 与 A7 车机。安装包大小、SHA-256 和签名核验记录见 dist/build-info.json。
+同签名开发版本可以覆盖升级。上游 E6/RC 的证书不同，无法直接覆盖；不要将旧文档中的“沿用 E6 签名”用于本 Fork。密钥和密码不随源码交付。证书指纹见[根目录 README](../README.md#安装与升级)，APK 哈希与构建结果见 Release 附件及 `dist/build-info.json`。
 
-## 使用说明与已知限制
+## 界面与操作
 
-本应用目前处于试验阶段。投屏时，部分图层不会在车机上显示；部分应用需要开启手机的“自动旋转屏幕”功能。
+- 手机保留连接、应用、设置三页。“应用”页末尾只有一个添加入口，支持一次多选，无地图/音乐分类和未安装占位；列表支持分页。
+- 手机端长按图标显示 ×，点击 × 移除快捷方式，点击“完成”结束编辑；操作自动保存。
+- 车载横屏每页两行四列，左右滑动翻页。侧栏显示时间、电量、前两个应用快捷入口、设置和全部应用。
+- 投屏主页和预览主页均支持长按拖动排序、边缘跨页；不显示添加或移除入口。未投屏时点击图标仍提示先投屏。
+- 设置 → 显示与操作 → 车载壁纸：选择图片、恢复默认、预览。图片按比例居中裁切；导入失败保留原图。
+- 悬浮主页按钮用于投屏时从其他应用返回车载主页；“调暗后的亮度”调整手机屏幕亮度；“双指缩放”转发车机双指手势给手机应用。
 
-- 上述说明显示在手机首页“预览车载主页”按钮下方，以小字呈现。
-- 通知中心等系统图层可能不出现在共享画面中，具体原因尚未完成设备验证。
-- 开启自动旋转不保证所有应用横屏；部分应用有自身方向限制。手机原桌面不强制横屏。
-- 声音沿用手机与车机的蓝牙连接，音乐入口只负责打开手机应用。
+## 开发环境与命令
 
-## 功能
+Android Studio 打开本目录，而非仓库根目录。需要 JDK 17、Android SDK Platform 36、Build Tools 36.0.0、Platform Tools 和 Python 3。工程固定 Gradle 9.4.1、AGP 9.2.1。
 
-- 原生 Java / Android Views 玻璃风格界面，浅色、深色、跟随系统主题。
-- 手机连接、应用、设置三页；无障碍前置、系统共享授权、停止与断开提示。
-- 车载三行九宫格，八个应用位可更换、清空和排序；“全部应用”固定。
-- 手机端独立编辑和预览；未保存退出提示；E6 布局与设置迁移。
-- 悬浮主页返回，有容量限制的诊断日志，主动记录下一次问题时才保存最多 10 MiB 视频。
+先按[构建与签名](docs/构建与签名.md)设置 `JAVA_HOME`、`ANDROID_HOME` 与 `.private/signing.properties`，再运行：
 
-不包含 USB 音频、强制手机桌面横屏、内置地图/播放器、账号系统或自动更新。本次只做本地构建与检查，未启动 ADB、模拟器或自动安装；RC3 手机与实车验证由用户进行。
+```sh
+sh ./gradlew :app:assembleRelease :app:lintRelease --console=plain
+python3 tests/run_offline.py
+python3 tests/package_release.py --certificate-sha256 YOUR_CERTIFICATE_SHA256
+```
+
+Windows 使用 `gradlew.bat` 和 `python`；也可运行 `./build-release.ps1 -CertificateSha256 YOUR_CERTIFICATE_SHA256`。打包脚本只使用 Python 标准库及 Android Build Tools，不安装额外 Python 包，不自动生成或更换签名。
+
+## 目录
+
+- `app/src/main/`：界面、USB 会话、屏幕采集与触控。
+- `tests/`：离线协议回放、布局/迁移/会话/壁纸测试、发布核验脚本。
+- `docs/`：使用、开发、签名与发布文档。
+- `dist/`：构建记录；APK 和校验文件发布到 GitHub Release。
+
+旧九宫格布局可迁移为有序分页列表；新版 `apps2:` 格式不支持直接交给旧版读取。首次迁移保存旧布局备份。不要直接降级 APK，需要回退时用相同签名和更高 versionCode 构建修复版，并先备份配置。
+
+1.1.0 的离线回归与打包检查不替代 A7 实车验收。声音继续通过蓝牙；部分系统图层不可投屏，个别应用需要自动旋转或有自己的横屏限制。

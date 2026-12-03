@@ -1,19 +1,50 @@
-﻿# OpenSAICLink
+# OpenSAICLink 1.1.0
 
-## 当前候选版本：1.0.0-rc3（2026-10-25）
+面向支持 SAICLink 的 A7 车机的 Android 投屏应用，使用原生 **Java + Android Views** 开发。本 Fork 在上游投屏与触控核心基础上，提供 CarPlay 风格的分页车载主页、自定义壁纸和应用管理。
 
-新版仍处于试验阶段，以已验收 E6 核心为基础，提供手机连接/应用/设置三页、玻璃风格车载九宫格、八个自定义应用位和悬浮主页。RC1 已收到用户初步测试正常的反馈；RC2 增加首页使用说明；RC3 移除未使用的 Kotlin 标准库，安装包从约 2.24 MB 缩小至约 162 KiB，功能代码保留，尚待用户验证。
+**当前正式版：1.1.0（2026-12-03）**。这是本 Fork 的版本发布；CarPlay 风格仅指界面，不代表支持 Apple CarPlay 协议。1.1.0 的 A7 实车兼容性仍需驻车验证。
 
-**使用说明：本应用目前处于试验阶段。投屏时，部分图层不会在车机上显示；部分应用需要开启手机的“自动旋转屏幕”功能。**
+- [下载安装包](https://github.com/taolei05/OpenSAIClink-Trial/releases/download/v1.1.0/OpenSAICLink-1.1.0.apk) · [正式发布页](https://github.com/taolei05/OpenSAIClink-Trial/releases/tag/v1.1.0)
+- [1.1.0 发布说明](OpenSAICLink/docs/releases/1.1.0.md) · [更新日志](CHANGELOG.md)
+- [开发与构建](OpenSAICLink/README.md) · [构建与签名](OpenSAICLink/docs/构建与签名.md) · [使用与实车检查](OpenSAICLink/docs/使用说明与实车检查.md)
 
-- [下载 RC3 APK](https://github.com/ZxxXinI/OpenSAIClink-Trial/releases/download/v1.0.0-rc3/OpenSAICLink-1.0.0-rc3.apk)
-- [RC3 发布页](https://github.com/ZxxXinI/OpenSAIClink-Trial/releases/tag/v1.0.0-rc3)
-- [新版源码与功能说明](OpenSAICLink/README.md) · [本次变更与核验](OpenSAICLink/docs/RC3体积优化.md)
-- [构建与签名](OpenSAICLink/docs/构建与签名.md) · [使用说明](OpenSAICLink/docs/使用说明与实车检查.md)
+## 主要功能
 
-最低 Android 14，主要适配 REDMI K80 与 A7 车机。沿用 org.opensaiclink.trial 包名和 E6 签名，可覆盖 E6 / RC1 / RC2。声音继续走蓝牙；本次未调整方向控制、通知中心或通信/触控核心。
+- 车载主页采用左侧快捷栏和应用网格，横屏每页八个图标，左右滑动继续浏览；应用数量不再限制为八个。
+- 手机“应用”页统一添加任意可启动应用，支持多选，只保留一个“添加应用”入口。
+- 手机端长按进入编辑模式，点击图标上的 × 移除快捷方式，点击“完成”退出；不会卸载手机应用。
+- 投屏主页与预览主页长按拖动排序，拖到边缘可跨页移动，顺序自动保存；添加、移除仅在手机“应用”页进行。
+- 自定义车载壁纸，支持恢复默认；图标统一圆角，优化白边和侧栏显示。
+- 保留 USB 投屏、车机触控、双指手势、悬浮主页返回和诊断导出。点击应用启动仍要求先开始投屏。
 
-新版源码位于 `OpenSAICLink/`。以下根目录工程与文档保留为 E6 历史记录，E6 标签与 Release 不变。
+## 安装与升级
+
+最低 **Android 14（API 34）**，目标 SDK 36。主要沿用上游 REDMI K80 / A7 的连接适配；本次开发使用 Android 16 手机检查界面。
+
+1. 从本 Fork 的 Release 下载 APK，可对照同页 `.sha256` 文件校验。
+2. 本 Fork 1.1.0 沿用本次开发版本的签名，可覆盖已安装的同签名版本并保留应用列表与壁纸。
+3. **上游 E6 / RC 使用另一张证书，不能直接覆盖安装。** 更换来源时先备份配置；卸载会清除应用数据。请勿为了升级先卸载当前同签名版本。
+4. 开启“车机触控”无障碍服务，连接 USB 并授权屏幕共享。声音继续通过手机与车机的蓝牙连接播放。
+
+本次发布证书 SHA-256：
+
+```text
+64b849cc99bf865cee5c6c4c7dce39f5ec2032ef07824b09efcca5a42ab2f855
+```
+
+## 源码与验证
+
+当前应用工程在 **`OpenSAICLink/`**，请用 Android Studio 打开该目录。根目录工程和 E6 文档保留为历史资料。
+
+构建需要 JDK 17、Android SDK 36、Build Tools 36.0.0 和 Python 3；Gradle 9.4.1 / AGP 9.2.1 由工程固定。签名材料保存在本机 `.private/`，不上传仓库，首次构建前须自行配置。完整步骤见[构建与签名](OpenSAICLink/docs/构建与签名.md)。
+
+1.1.0 发布检查包含 14,007 项离线断言、Release 构建、Android Lint、APK 身份/签名/对齐检查和 E6 通信核心对照。具体结果及设备验证边界见[发布说明](OpenSAICLink/docs/releases/1.1.0.md)，附件提供 SHA-256 与构建记录。
+
+部分系统图层可能不出现在共享画面，部分应用需要手机开启自动旋转；应用本身的横屏限制仍然生效。本项目不包含 USB 音频、内置地图/播放器或自动更新。
+
+## 上游与历史资料
+
+基于 [ZxxXinI/OpenSAIClink-Trial](https://github.com/ZxxXinI/OpenSAIClink-Trial) 二次开发，感谢上游对投屏协议、触控和实车适配的工作。下方 E6 内容保留当时状态，其中历史签名、安装包和验收结论不代表本 Fork 1.1.0 的交付结果。
 
 ---
 
