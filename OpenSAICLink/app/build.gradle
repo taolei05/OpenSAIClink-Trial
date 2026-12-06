@@ -4,7 +4,7 @@ rootProject.file('.private/signing.properties').withInputStream { signingValues.
 android {
  namespace 'org.opensaiclink.trial'
  compileSdk 36
- defaultConfig { applicationId 'org.opensaiclink.trial'; minSdk 34; targetSdk 36; versionCode 108; versionName '1.1.1-usb-audio1' }
+ defaultConfig { applicationId 'org.opensaiclink.trial'; minSdk 34; targetSdk 36; versionCode 109; versionName '1.1.1-test2' }
  buildFeatures { buildConfig true }
  signingConfigs { releaseKey { storeFile rootProject.file(signingValues.storeFile); storePassword signingValues.storePassword; keyAlias signingValues.keyAlias; keyPassword signingValues.keyPassword } }
  buildTypes { release { debuggable false; minifyEnabled false; signingConfig signingConfigs.releaseKey } }

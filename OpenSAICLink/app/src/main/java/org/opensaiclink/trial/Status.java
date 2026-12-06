@@ -8,6 +8,7 @@ public final class Status {
     public static volatile int contentWidth,contentHeight,encoderFps;
     public static volatile boolean touchReady,showCarHome,carHomeVisible;
     public static volatile boolean fillVideo,rotationOverlay;
+    public static volatile boolean lowBrightnessProjection;
     public static volatile int touchMaxPointers;
     public static final AtomicLong renderFrames=new AtomicLong(),maxRenderMs=new AtomicLong();
     public static final AtomicLong touchReceived=new AtomicLong(),touchDispatched=new AtomicLong();

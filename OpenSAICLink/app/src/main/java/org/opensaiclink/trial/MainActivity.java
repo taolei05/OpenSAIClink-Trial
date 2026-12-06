@@ -297,6 +297,8 @@ public final class MainActivity extends Activity implements SessionController.Ob
         toggle(display,"\u60ac\u6d6e\u4e3b\u9875\u6309\u94ae","return_overlay",true,false);
         display.addView(ui.row(getString(R.string.projection_brightness),
                 getString(R.string.brightness_percent,settings.projectionBrightness()),v->chooseBrightness()));
+        toggle(display,getString(R.string.low_brightness_projection),ProjectionBrightness.LOW_BRIGHTNESS_OPTION,false,true);
+        ui.add(display,ui.text(getString(R.string.low_brightness_projection_help),13,ui.muted),-2,4);
         toggle(display,"\u53cc\u6307\u7f29\u653e","multitouch",true,false);
         toggle(display,"\u4f18\u5148\u4f4e\u5ef6\u8fdf","responsive",true,true);
         toggle(display,"\u6295\u5c4f\u65f6\u81ea\u52a8\u65cb\u8f6c","landscape",true,true);

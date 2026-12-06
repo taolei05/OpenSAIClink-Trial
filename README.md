@@ -8,7 +8,7 @@
 - [1.1.0 发布说明](OpenSAICLink/docs/releases/1.1.0.md) · [更新日志](CHANGELOG.md)
 - [开发与构建](OpenSAICLink/README.md) · [构建与签名](OpenSAICLink/docs/构建与签名.md) · [使用与实车检查](OpenSAICLink/docs/使用说明与实车检查.md)
 
-当前源码新增 [USB 声音试验与独立声音日志导出](OpenSAICLink/docs/USB音频试验.md)（1.1.1-usb-audio1，默认关闭，待实车验证）。
+当前源码为 **1.1.1-test2（未发布）**，包含默认关闭的 [USB 声音试验与独立声音日志导出](OpenSAICLink/docs/USB音频试验.md)，以及 [低亮保持投屏](OpenSAICLink/docs/低亮保持投屏.md)。新增功能仍需实机、实车验证。
 
 ## 主要功能
 

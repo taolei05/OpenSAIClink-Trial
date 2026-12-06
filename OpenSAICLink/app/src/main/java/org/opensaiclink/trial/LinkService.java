@@ -198,10 +198,12 @@ public final class LinkService extends Service {
             Status.renderFrames.set(0);Status.maxRenderMs.set(0);Status.renderMs=0;Status.fillVideo=false;Status.touchMaxPointers=0;
             if(transport!=null)transport.resetVideo();
             if(local){Status.width=1280;Status.height=480;Status.fps=15;}
+            Status.lowBrightnessProjection=new SettingsStore(this).option(ProjectionBrightness.LOW_BRIGHTNESS_OPTION,false);
             Status.capturing=true;Status.captureStage="Starting capture";
+            Trace.log("PROJECTION_DISPLAY_MODE",Status.lowBrightnessProjection?"1% phone brightness; keep display awake; not screen off":"Configured phone brightness; normal sleep policy");
             ProjectionRotation.apply(this);
             if(Settings.System.canWrite(this)){
-                ProjectionBrightness.apply(this,new SettingsStore(this).projectionBrightness());
+                ProjectionBrightness.dim(this);
             }else{
                 main.post(()->{
                     if(!destroyed && Status.capturing){
@@ -251,7 +253,7 @@ public final class LinkService extends Service {
     @Override public void onDestroy(){
         destroyed=true;main.removeCallbacksAndMessages(null);SessionController.state.stop();SessionController.publish();
         if(receiverRegistered)unregisterReceiver(detachReceiver);
-        Status.capturing=false;Status.usbOpen=false;Status.configured=false;Status.localTest=false;Status.huPaused=false;Status.showCarHome=false;
+        Status.capturing=false;Status.usbOpen=false;Status.configured=false;Status.localTest=false;Status.huPaused=false;Status.showCarHome=false;Status.lowBrightnessProjection=false;
         RemoteTouchService.releaseCurrent();
         sendBroadcast(new Intent(SESSION_STOPPED).setPackage(getPackageName()));
         new Thread(()->{

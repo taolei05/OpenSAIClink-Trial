@@ -53,6 +53,7 @@ public final class ReturnOverlay {
         }
 
         if (view != null) {
+            view.setKeepScreenOn(Status.capturing && Status.lowBrightnessProjection);
             updateButtons(showHome);
             return;
         }
@@ -63,6 +64,8 @@ public final class ReturnOverlay {
                 return super.dispatchTouchEvent(event);
             }
         };
+        // This visible window also keeps maps awake when our activity is in the background.
+        controls.setKeepScreenOn(Status.capturing && Status.lowBrightnessProjection);
         controls.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         home = button(controls, R.string.return_overlay_button, HOME_WIDTH, 0, v -> openHome());
         home.setContentDescription(service.getString(R.string.car_return));
@@ -148,7 +151,7 @@ public final class ReturnOverlay {
         boolean dimmed = ProjectionBrightness.isPending(service);
         boolean changed = dimmed
                 ? ProjectionBrightness.restore(service)
-                : ProjectionBrightness.apply(service, new SettingsStore(service).projectionBrightness());
+                : ProjectionBrightness.dim(service);
         if (!changed) toast(dimmed ? R.string.brightness_restore_failed : R.string.brightness_dim_failed);
         updateBrightnessLabel();
     }

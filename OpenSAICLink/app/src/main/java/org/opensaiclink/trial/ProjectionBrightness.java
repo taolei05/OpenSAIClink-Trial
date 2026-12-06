@@ -7,12 +7,18 @@ import android.provider.Settings;
 
 /** Temporarily changes the phone's brightness while sharing the display. */
 final class ProjectionBrightness {
+    static final String LOW_BRIGHTNESS_OPTION = "low_brightness_projection";
     private static final String TARGET = "target";
     private static final String PREVIOUS_LEVEL = "previous_level";
     private static final String PREVIOUS_MODE = "previous_mode";
     private static final int MANUAL = Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL;
 
     private ProjectionBrightness() {}
+
+    static boolean dim(Context context) {
+        return apply(context, Status.lowBrightnessProjection
+                ? 1 : new SettingsStore(context).projectionBrightness());
+    }
 
     private static SharedPreferences state(Context context) {
         return context.getSharedPreferences("projection_brightness", Context.MODE_PRIVATE);
