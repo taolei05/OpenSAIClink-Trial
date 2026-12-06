@@ -299,6 +299,7 @@ public final class MainActivity extends Activity implements SessionController.Ob
                 getString(R.string.brightness_percent,settings.projectionBrightness()),v->chooseBrightness()));
         toggle(display,getString(R.string.low_brightness_projection),ProjectionBrightness.LOW_BRIGHTNESS_OPTION,false,true);
         ui.add(display,ui.text(getString(R.string.low_brightness_projection_help),13,ui.muted),-2,4);
+        display.addView(ui.row("物理熄屏投屏（Shizuku）",settings.option(ScreenOffController.OPTION,false)?"已开启":"关闭",v->startActivity(new Intent(this,ScreenOffActivity.class))));
         toggle(display,"\u53cc\u6307\u7f29\u653e","multitouch",true,false);
         toggle(display,"\u4f18\u5148\u4f4e\u5ef6\u8fdf","responsive",true,true);
         toggle(display,"\u6295\u5c4f\u65f6\u81ea\u52a8\u65cb\u8f6c","landscape",true,true);

@@ -34,6 +34,7 @@ public final class RemoteTouchService extends AccessibilityService {
     @Override public void onAccessibilityEvent(AccessibilityEvent ignored){}
     @Override public void onInterrupt(){release();}
     @Override public void onDestroy(){
+        ScreenOffController.restore();
         connected=false;main.removeCallbacks(maintain);release();if(returns!=null)returns.setEnabled(false,false);
         active=null;Status.touchReady=false;SessionController.touch(false);super.onDestroy();
     }
@@ -48,7 +49,9 @@ public final class RemoteTouchService extends AccessibilityService {
     public static void back(){RemoteTouchService s=active;if(s!=null)s.main.post(()->{if(s.allowed()){noteUserInteraction();s.release();s.performGlobalAction(GLOBAL_ACTION_BACK);}});}
     private boolean unlocked(){return !getSystemService(KeyguardManager.class).isKeyguardLocked();}
     private void refreshRotation(){
-        boolean visible=connected && Status.capturing && !Status.huPaused && unlocked();
+        boolean unlocked=unlocked();
+        if(!unlocked && ScreenOffController.active)ScreenOffController.restore();
+        boolean visible=connected && Status.capturing && !Status.localTest && !Status.huPaused && unlocked;
         boolean showHome=getSharedPreferences("trial",MODE_PRIVATE).getBoolean("return_overlay",true);
         if(returns!=null)returns.setEnabled(visible,showHome);
     }

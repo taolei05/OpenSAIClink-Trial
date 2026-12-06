@@ -25,6 +25,7 @@ public final class ReturnOverlay {
     private LinearLayout view;
     private Button home;
     private Button brightness;
+    private Button screen;
     private final Runnable dimControls = () -> {
         if (view != null) view.setAlpha(IDLE_ALPHA);
     };
@@ -53,7 +54,7 @@ public final class ReturnOverlay {
         }
 
         if (view != null) {
-            view.setKeepScreenOn(Status.capturing && Status.lowBrightnessProjection);
+            view.setKeepScreenOn(keepAwake());
             updateButtons(showHome);
             return;
         }
@@ -65,12 +66,16 @@ public final class ReturnOverlay {
             }
         };
         // This visible window also keeps maps awake when our activity is in the background.
-        controls.setKeepScreenOn(Status.capturing && Status.lowBrightnessProjection);
+        controls.setKeepScreenOn(keepAwake());
         controls.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         home = button(controls, R.string.return_overlay_button, HOME_WIDTH, 0, v -> openHome());
         home.setContentDescription(service.getString(R.string.car_return));
         brightness = button(controls, R.string.dim_brightness, 92, 4, v -> toggleBrightness());
         button(controls, R.string.rotate_screen, HOME_WIDTH * 2, 4, v -> rotateScreen());
+        screen=button(controls,R.string.physical_screen_off,HOME_WIDTH,4,v->{
+            if(ScreenOffController.active){ScreenOffController.restore();ProjectionBrightness.restore(service);}
+            else ScreenOffController.turnOff(service);
+        });
         updateButtons(showHome);
 
         WindowManager.LayoutParams params = new WindowManager.LayoutParams(
@@ -101,8 +106,11 @@ public final class ReturnOverlay {
 
     private void updateButtons(boolean showHome) {
         home.setVisibility(showHome ? View.VISIBLE : View.GONE);
+        screen.setVisibility(ScreenOffController.active || new SettingsStore(service).option(ScreenOffController.OPTION,false)?View.VISIBLE:View.GONE);
+        screen.setText(ScreenOffController.active?R.string.physical_screen_on:R.string.physical_screen_off);
         updateBrightnessLabel();
     }
+    private boolean keepAwake(){return Status.capturing && (ScreenOffController.active || Status.lowBrightnessProjection || new SettingsStore(service).option(ScreenOffController.OPTION,false));}
 
     private void updateBrightnessLabel() {
         int label = ProjectionBrightness.isPending(service) ? R.string.restore_brightness : R.string.dim_brightness;

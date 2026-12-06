@@ -119,14 +119,24 @@ public final class LinkService extends Service {
             }else if(CAPTURE.equals(action)){
                 if(!Status.touchReady)throw new IllegalStateException("Enable accessibility service before screen sharing");
                 if(Status.capturing){Trace.log("CAPTURE_ALREADY_ACTIVE","Existing session retained");return START_NOT_STICKY;}
-                boolean local=false;
+                boolean local=intent.getBooleanExtra("screen_off_check",false);
+                if(local && (Status.usbOpen || !ScreenOffController.granted()))throw new IllegalStateException("Local screen-off check unavailable");
+                if(local)ScreenOffController.checkResult="";
                 if(!local && !(Status.usbOpen && Status.configured))throw new IllegalStateException("HU config required before capture");
                 Intent grant=intent.getParcelableExtra(GRANT,Intent.class);
                 int result=intent.getIntExtra("result",Activity.RESULT_CANCELED);
                 if(grant==null || result!=Activity.RESULT_OK)throw new SecurityException("Screen sharing grant missing");
-                if(!SessionController.state.start()){Trace.log("CAPTURE_REJECT","Session not ready");return START_NOT_STICKY;}
+                if(!local && !SessionController.state.start()){Trace.log("CAPTURE_REJECT","Session not ready");return START_NOT_STICKY;}
                 SessionController.publish();Status.localTest=local;foreground(true);
                 worker.post(()->startCapture(result,grant,local));
+                if(local)main.postDelayed(()->{
+                    long frames=Status.encoded.get()-ScreenOffController.framesWhenOff;
+                    ScreenOffController.checkResult=ScreenOffController.active && frames>=30
+                            ?"自检结束：熄屏后继续采集 "+frames+" 帧；车机画面待验证"
+                            :"自检未通过或被中断：未确认熄屏期间持续采集";
+                    Trace.log("DISPLAY_CHECK_ENDED","encoded="+Status.encoded.get()+"; car display untested");
+                    stopWith(SessionState.Stage.IDLE,"");
+                },12000);
             }else if(MAP.equals(action)){
                 if(session!=null && Status.capturing)session.resume(intent.getStringExtra("package"));
             }
@@ -166,6 +176,7 @@ public final class LinkService extends Service {
             }
             @Override public void sourceChanged(boolean paused){
                 Status.huPaused=paused;transport.resetVideo();SessionController.state.pause(paused);SessionController.publish();
+                if(paused)main.post(ScreenOffController::restore);
                 if(paused)RemoteTouchService.releaseCurrent();
                 Trace.log("HU_SOURCE",paused?"Paused by head unit":"Resumed by head unit");
                 ScreenEncoder current=encoder;if(!paused && current!=null)current.requestKeyFrame();
@@ -201,10 +212,10 @@ public final class LinkService extends Service {
             Status.lowBrightnessProjection=new SettingsStore(this).option(ProjectionBrightness.LOW_BRIGHTNESS_OPTION,false);
             Status.capturing=true;Status.captureStage="Starting capture";
             Trace.log("PROJECTION_DISPLAY_MODE",Status.lowBrightnessProjection?"1% phone brightness; keep display awake; not screen off":"Configured phone brightness; normal sleep policy");
-            ProjectionRotation.apply(this);
-            if(Settings.System.canWrite(this)){
+            if(!local)ProjectionRotation.apply(this);
+            if(!local && Settings.System.canWrite(this)){
                 ProjectionBrightness.dim(this);
-            }else{
+            }else if(!local){
                 main.post(()->{
                     if(!destroyed && Status.capturing){
                         Toast.makeText(this,R.string.display_settings_required,Toast.LENGTH_LONG).show();
@@ -223,6 +234,11 @@ public final class LinkService extends Service {
             encoder.start(result,grant,Status.width,Status.height,Status.fps);
             if(destroyed){encoder.stop();Status.capturing=false;return;}
             Status.capturing=true;Status.captureStage=local?"Local capture active; USB not tested":"Capture active; car display needs visual check";
+            main.post(()->{
+                if(destroyed || !Status.capturing)return;
+                if(local)main.postDelayed(()->{if(!destroyed && Status.localTest && Status.capturing)ScreenOffController.turnOff(this);},2000);
+                else ScreenOffController.begin(this);
+            });
             if(!local)main.postDelayed(()->{if(session!=null && Status.capturing)session.resume("");},1000);
             if(!local)worker.postDelayed(()->startAudio(false),1200);
         }catch(Exception e){
@@ -252,6 +268,7 @@ public final class LinkService extends Service {
     private void stopWith(SessionState.Stage outcome,String message){main.post(()->{if(destroyed)return;terminal=outcome;terminalMessage=message;SessionController.state.stop();SessionController.publish();Status.capturing=false;RemoteTouchService.releaseCurrent();stopSelf();});}
     @Override public void onDestroy(){
         destroyed=true;main.removeCallbacksAndMessages(null);SessionController.state.stop();SessionController.publish();
+        ScreenOffController.restore();
         if(receiverRegistered)unregisterReceiver(detachReceiver);
         Status.capturing=false;Status.usbOpen=false;Status.configured=false;Status.localTest=false;Status.huPaused=false;Status.showCarHome=false;Status.lowBrightnessProjection=false;
         RemoteTouchService.releaseCurrent();

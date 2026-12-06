@@ -61,6 +61,8 @@
  <string name="restore_brightness">调亮</string>
  <string name="projection_brightness">调暗后的亮度</string>
  <string name="low_brightness_projection">低亮保持投屏</string>
+ <string name="physical_screen_off">熄屏</string>
+ <string name="physical_screen_on">亮屏</string>
  <string name="low_brightness_projection_help">下次投屏生效。手机降至 1% 亮度并防止自动休眠，停止后恢复原亮度。需允许修改系统设置。\n这不是真正熄屏，按电源键仍可能导致车机黑屏；可用悬浮“调亮”临时恢复手机亮度。</string>
  <string name="brightness_percent">%1$d%%</string>
  <string name="display_settings_permission">亮度和屏幕旋转（修改系统设置）</string>

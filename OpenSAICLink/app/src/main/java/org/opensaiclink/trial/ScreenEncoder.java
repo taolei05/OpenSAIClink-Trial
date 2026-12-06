@@ -74,7 +74,7 @@ public final class ScreenEncoder {
         Trace.log("ENCODER_CONFIG",codec.getName()+" "+format);
         codec.configure(format,null,null,MediaCodec.CONFIGURE_FLAG_ENCODE);
         surface=codec.createInputSurface();codec.start();
-        if(new SettingsStore(context).consumeRecording())sample=new FileOutputStream(Trace.newSample());
+        if(!Status.localTest && new SettingsStore(context).consumeRecording())sample=new FileOutputStream(Trace.newSample());
         int dpi=context.getResources().getDisplayMetrics().densityDpi;
         Surface captureSurface=surface;Status.fillVideo=false;
         if(context.getSharedPreferences("trial",Context.MODE_PRIVATE).getBoolean("fill_display",true)){

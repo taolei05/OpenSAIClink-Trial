@@ -8,7 +8,7 @@
 - [1.1.0 发布说明](OpenSAICLink/docs/releases/1.1.0.md) · [更新日志](CHANGELOG.md)
 - [开发与构建](OpenSAICLink/README.md) · [构建与签名](OpenSAICLink/docs/构建与签名.md) · [使用与实车检查](OpenSAICLink/docs/使用说明与实车检查.md)
 
-当前源码为 **1.1.1-test2（未发布）**，包含默认关闭的 [USB 声音试验与独立声音日志导出](OpenSAICLink/docs/USB音频试验.md)，以及 [低亮保持投屏](OpenSAICLink/docs/低亮保持投屏.md)。新增功能仍需实机、实车验证。
+当前源码为 **1.1.1-test3（未发布）**，包含默认关闭的 [USB 声音试验与独立声音日志导出](OpenSAICLink/docs/USB音频试验.md)、[低亮保持投屏](OpenSAICLink/docs/低亮保持投屏.md)，以及可选的 [Shizuku 物理熄屏投屏](OpenSAICLink/docs/Shizuku熄屏投屏.md)。K80 上已验证物理熄屏期间继续采集和异常退出后恢复显示，车机画面与触控仍待驻车验收。
 
 ## 主要功能
 

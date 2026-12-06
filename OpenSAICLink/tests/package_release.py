@@ -77,7 +77,7 @@ def main():
     permission_pattern = r"^uses-permission(?:-sdk-\d+)?: name='([^']+)'"
     old_permissions=set(re.findall(permission_pattern, baseline, re.MULTILINE))
     new_permissions=set(re.findall(permission_pattern, permissions, re.MULTILINE))
-    require(new_permissions == old_permissions | {'android.permission.RECORD_AUDIO'}, 'Unexpected permissions changed')
+    require(new_permissions == old_permissions | {'android.permission.RECORD_AUDIO','moe.shizuku.manager.permission.API_V23'}, 'Unexpected permissions changed')
     lint_path = ROOT / 'app/build/reports/lint-results-release.xml'
     lint = ET.parse(lint_path).getroot()
     errors = [issue.attrib for issue in lint.findall('issue') if issue.get('severity') in ('Error', 'Fatal')]
@@ -97,8 +97,8 @@ def main():
     out = ROOT / 'dist'
     out.mkdir(exist_ok=True)
     checks = json.loads((out / 'offline-checks.json').read_text(encoding='utf-8-sig'))
-    require(len(checks['checks']) == 6 and all(c.startswith('PASS ') for c in checks['checks'])
-            and 'USB audio' in checks['checks'][4] and 'audio log' in checks['checks'][5],
+    require(len(checks['checks']) == 7 and all(c.startswith('PASS ') for c in checks['checks'])
+            and 'USB audio' in checks['checks'][4] and 'audio log' in checks['checks'][5] and 'display lease' in checks['checks'][6],
             'Offline checks missing or failed')
     target = out / ('OpenSAICLink-' + version_name + '.apk')
     shutil.copy2(source, target)

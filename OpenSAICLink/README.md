@@ -1,8 +1,8 @@
 # OpenSAICLink
 
-当前源码为 **1.1.1-test2**：包含默认关闭的 USB 应用声音、三秒测试音、独立声音日志导出，以及 [低亮保持投屏](docs/低亮保持投屏.md)。USB 入口和验证边界见 [USB 声音试验](docs/USB音频试验.md)。GitHub 正式发布仍为 1.1.0。
+当前源码为 **1.1.1-test3**：包含默认关闭的 USB 应用声音、三秒测试音、独立声音日志导出、[低亮保持投屏](docs/低亮保持投屏.md) 和 [Shizuku 物理熄屏投屏](docs/Shizuku熄屏投屏.md)。USB 入口和验证边界见 [USB 声音试验](docs/USB音频试验.md)。GitHub 正式发布仍为 1.1.0。
 
-本目录是当前 Android 应用工程，使用 Java 17 与 Android Views，无第三方运行时依赖。基于上游 E6/RC 投屏核心，增加 CarPlay 风格分页主页、自定义壁纸和应用管理。
+本目录是当前 Android 应用工程，使用 Java 17 与 Android Views。可选物理熄屏功能接入 Shizuku API/provider 13.1.5；普通投屏不要求安装或授权 Shizuku。基于上游 E6/RC 投屏核心，增加 CarPlay 风格分页主页、自定义壁纸和应用管理。
 
 - [下载正式版 APK](https://github.com/taolei05/OpenSAIClink-Trial/releases/download/v1.1.0/OpenSAICLink-1.1.0.apk) · [Release](https://github.com/taolei05/OpenSAIClink-Trial/releases/tag/v1.1.0)
 - [发布说明](docs/releases/1.1.0.md) · [更新日志](../CHANGELOG.md)
@@ -12,7 +12,7 @@
 
 | 项目 | 值 |
 | --- | --- |
-| 当前源码 versionName / versionCode | 1.1.1-test2 / 109 |
+| 当前源码 versionName / versionCode | 1.1.1-test3 / 110 |
 | 包名 | `org.opensaiclink.trial` |
 | 最低系统 / 目标 SDK | Android 14（34）/ 36 |
 | UI 与语言 | 原生 Android Views / Java 17 |
@@ -29,6 +29,7 @@
 - 设置 → 显示与操作 → 车载壁纸：选择图片、恢复默认、预览。图片按比例居中裁切；导入失败保留原图。
 - 悬浮主页按钮用于投屏时从其他应用返回车载主页；“调暗后的亮度”调整手机屏幕亮度；“双指缩放”转发车机双指手势给手机应用。
 - “低亮保持投屏”默认关闭，下次投屏生效。开启后手机调至 1% 并防止自动休眠，停止后恢复原亮度；悬浮“调亮”可临时恢复。它不是真正熄屏，不会改变电源键或绕过锁屏。
+- “物理熄屏投屏（Shizuku）”默认关闭。启用并授权 Shizuku 后，投屏成功约两秒再关闭手机面板；可在车机悬浮控件上“亮屏/熄屏”。保留低亮作为备用，停止后恢复。手机仍解锁，不能用电源键锁屏代替。支持单个物理显示屏的手机。
 
 ## 开发环境与命令
 
