@@ -8,7 +8,7 @@
 - [1.1.0 发布说明](OpenSAICLink/docs/releases/1.1.0.md) · [更新日志](CHANGELOG.md)
 - [开发与构建](OpenSAICLink/README.md) · [构建与签名](OpenSAICLink/docs/构建与签名.md) · [使用与实车检查](OpenSAICLink/docs/使用说明与实车检查.md)
 
-当前源码为 **1.1.1-test3（未发布）**，包含默认关闭的 [USB 声音试验与独立声音日志导出](OpenSAICLink/docs/USB音频试验.md)、[低亮保持投屏](OpenSAICLink/docs/低亮保持投屏.md)，以及可选的 [Shizuku 物理熄屏投屏](OpenSAICLink/docs/Shizuku熄屏投屏.md)。K80 上已验证物理熄屏期间继续采集和异常退出后恢复显示，车机画面与触控仍待驻车验收。
+当前源码为 **1.1.1-test4（未发布）**，包含默认关闭的 [USB 声音试验与独立声音日志导出](OpenSAICLink/docs/USB音频试验.md)、[低亮保持投屏](OpenSAICLink/docs/低亮保持投屏.md)，以及手动控制的 [Shizuku 物理熄屏投屏与应用横屏](OpenSAICLink/docs/Shizuku熄屏投屏.md)。K80 上已验证物理熄屏期间继续采集和异常退出后恢复显示，车机画面与触控仍待驻车验收。
 
 ## 主要功能
 
@@ -42,7 +42,7 @@
 
 1.1.0 发布检查包含 14,007 项离线断言、Release 构建、Android Lint、APK 身份/签名/对齐检查和 E6 通信核心对照。具体结果及设备验证边界见[发布说明](OpenSAICLink/docs/releases/1.1.0.md)，附件提供 SHA-256 与构建记录。
 
-部分系统图层可能不出现在共享画面，部分应用需要手机开启自动旋转；应用本身的横屏限制仍然生效。本项目不包含 USB 音频、内置地图/播放器或自动更新。
+部分系统图层可能不出现在共享画面，部分应用需要手机开启自动旋转。测试版可通过 Shizuku 尝试主页应用强制横屏，已运行页面可能需重新打开，不能保证所有应用排版正常。本项目不包含 USB 音频、内置地图/播放器或自动更新。
 
 ## 上游与历史资料
 

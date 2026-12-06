@@ -21,7 +21,8 @@
   <activity android:name=".CarHomeActivity" android:exported="false" android:launchMode="singleTop" android:configChanges="orientation|screenSize"/>
   <activity android:name=".AppPickerActivity" android:exported="false" android:configChanges="orientation|screenSize"/>
   <activity android:name=".UsbAudioActivity" android:exported="false"/>
-  <activity android:name=".ScreenOffActivity" android:exported="false"/>
+  <activity android:name=".ScreenOffActivity" android:exported="false" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"/>
+  <activity android:name=".ScreenOffActivity$LandscapeProbe" android:exported="false" android:screenOrientation="portrait" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"/>
   <provider android:name="rikka.shizuku.ShizukuProvider" android:authorities="${applicationId}.shizuku" android:multiprocess="false" android:exported="true" android:permission="android.permission.INTERACT_ACROSS_USERS_FULL"/>
   <service android:name=".LinkService" android:exported="false" android:foregroundServiceType="connectedDevice|mediaProjection"/>
   <service android:name=".RemoteTouchService" android:exported="true" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE" android:label="@string/touch_service_name">

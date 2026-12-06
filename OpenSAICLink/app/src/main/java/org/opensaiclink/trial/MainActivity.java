@@ -299,7 +299,9 @@ public final class MainActivity extends Activity implements SessionController.Ob
                 getString(R.string.brightness_percent,settings.projectionBrightness()),v->chooseBrightness()));
         toggle(display,getString(R.string.low_brightness_projection),ProjectionBrightness.LOW_BRIGHTNESS_OPTION,false,true);
         ui.add(display,ui.text(getString(R.string.low_brightness_projection_help),13,ui.muted),-2,4);
-        display.addView(ui.row("物理熄屏投屏（Shizuku）",settings.option(ScreenOffController.OPTION,false)?"已开启":"关闭",v->startActivity(new Intent(this,ScreenOffActivity.class))));
+        display.addView(ui.row("物理熄屏投屏（Shizuku）",ScreenOffController.granted()?"手动控制":"需授权",v->startActivity(new Intent(this,ScreenOffActivity.class))));
+        toggle(display,"主页应用强制横屏（Shizuku）",ScreenOffController.FORCE_LANDSCAPE,false,false);
+        ui.add(display,ui.text("需 Shizuku 授权，仅从投屏主页打开时生效，退出后恢复。已在后台运行的页面可能需重新打开；固定布局可能有黑边或排版异常。",13,ui.muted),-2,4);
         toggle(display,"\u53cc\u6307\u7f29\u653e","multitouch",true,false);
         toggle(display,"\u4f18\u5148\u4f4e\u5ef6\u8fdf","responsive",true,true);
         toggle(display,"\u6295\u5c4f\u65f6\u81ea\u52a8\u65cb\u8f6c","landscape",true,true);
@@ -353,6 +355,10 @@ public final class MainActivity extends Activity implements SessionController.Ob
             if("return_overlay".equals(key))RemoteTouchService.refreshOrientation();
             if("multitouch".equals(key))RemoteTouchService.releaseCurrent();
             if("landscape".equals(key)&&!on)ProjectionRotation.restore(this);
+            if(ScreenOffController.FORCE_LANDSCAPE.equals(key)){
+                if(!on)ScreenOffController.releaseLandscape();
+                else if(!ScreenOffController.granted())toast("请在物理熄屏投屏设置中授权 Shizuku");
+            }
             if(next)nextCaptureNotice();
         }
         );

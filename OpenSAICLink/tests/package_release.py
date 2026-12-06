@@ -97,8 +97,8 @@ def main():
     out = ROOT / 'dist'
     out.mkdir(exist_ok=True)
     checks = json.loads((out / 'offline-checks.json').read_text(encoding='utf-8-sig'))
-    require(len(checks['checks']) == 7 and all(c.startswith('PASS ') for c in checks['checks'])
-            and 'USB audio' in checks['checks'][4] and 'audio log' in checks['checks'][5] and 'display lease' in checks['checks'][6],
+    require(len(checks['checks']) == 8 and all(c.startswith('PASS ') for c in checks['checks'])
+            and 'USB audio' in checks['checks'][4] and 'audio log' in checks['checks'][5] and 'display lease' in checks['checks'][6] and 'forced rotation' in checks['checks'][7],
             'Offline checks missing or failed')
     target = out / ('OpenSAICLink-' + version_name + '.apk')
     shutil.copy2(source, target)

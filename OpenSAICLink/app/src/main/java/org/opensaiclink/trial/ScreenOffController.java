@@ -12,11 +12,16 @@ import rikka.shizuku.Shizuku;
 
 /** App-side ownership of a short renewable display lease. All power IPC runs off the UI thread. */
 final class ScreenOffController {
-    static final String OPTION="shizuku_screen_off";
-    static volatile String state="尚未启用物理熄屏";
+    static final String FORCE_LANDSCAPE="force_app_landscape";
+    static volatile String state="物理熄屏待命（手动控制）";
     static volatile boolean active;
     static volatile long framesWhenOff;
     static volatile String checkResult="";
+    static volatile String rotationState="强制横屏待命";
+    static volatile boolean rotationActive,rotationCheck;
+    private static String rotationWanted;
+    private static Runnable rotationReady;
+    private static volatile int rotationGeneration;
     private static final Handler main=new Handler(Looper.getMainLooper());
     private static final ExecutorService io=Executors.newSingleThreadExecutor();
     private static final IBinder lifetime=new Binder();
@@ -27,26 +32,36 @@ final class ScreenOffController {
     private static Context context;
     private static final Runnable beat=new Runnable() {
         public void run() {
-            if(!active) return;
-            if(!allowed() || !granted()) { restore(); return; }
+            if(!active && !rotationActive) return;
+            if(active && (!allowed() || !granted()))restore();
+            if(rotationActive && (!rotationAllowed() || !granted()))releaseLandscape();
             int token=generation;
+            int rt=rotationGeneration;
             io.execute(()->{
                 try {
                     IDisplayPower service=remote;
-                    if(service==null || !service.heartbeat()) throw new IllegalStateException("Display lease expired");
+                    if(active && (service==null || !service.heartbeat())) throw new IllegalStateException("Display lease expired");
                 } catch(Exception e) { main.post(()->{if(token==generation) fail(e);}); }
+                try {
+                    IDisplayPower service=remote;
+                    if(rotationActive && (service==null || !service.rotationHeartbeat()))main.post(()->{
+                        if(rt==rotationGeneration){rotationActive=false;rotationWanted=null;rotationState="已离开应用，强制横屏已释放";}
+                    });
+                }catch(Exception e){main.post(()->{if(rt==rotationGeneration){releaseLandscape();rotationState="强制横屏失败";Trace.log("FORCED_ROTATION_ERROR",e.toString());}});}
             });
-            main.postDelayed(this,2000);
+            if(active || rotationActive)main.postDelayed(this,2000);
         }
     };
     private static final ServiceConnection connection=new ServiceConnection() {
         public void onServiceConnected(ComponentName name,IBinder binder) {
             binding=false;remote=IDisplayPower.Stub.asInterface(binder);state="Shizuku 已就绪";
             if(wanted) switchOff();
+            if(rotationWanted!=null)switchLandscape();
         }
         public void onServiceDisconnected(ComponentName name) {
             boolean interrupted=active || wanted;
             remote=null;binding=false;active=false;wanted=false;generation++;
+            rotationActive=false;rotationWanted=null;rotationGeneration++;
             main.removeCallbacks(beat);state=interrupted?"熄屏服务已断开，请确认手机已亮屏":"熄屏服务待命";
             Trace.log("DISPLAY_POWER_DISCONNECTED",interrupted?"Display watchdog will release expired lease":"Idle display service released");
         }
@@ -69,15 +84,9 @@ final class ScreenOffController {
         context=c.getApplicationContext();
         if(!granted() || remote!=null || binding) return;
         args=new Shizuku.UserServiceArgs(new ComponentName(context,DisplayPowerService.class))
-                .daemon(true).processNameSuffix("display-power").tag("projection-display").version(BuildConfig.VERSION_CODE*100+2);
+                .daemon(true).processNameSuffix("display-power").tag("projection-display").version(BuildConfig.VERSION_CODE*100+6);
         try { binding=true;Shizuku.bindUserService(args,connection); }
         catch(RuntimeException e) { binding=false;fail(e); }
-    }
-    static void begin(Context c) {
-        context=c.getApplicationContext();
-        if(!new SettingsStore(c).option(OPTION,false)) return;
-        int token=generation;
-        main.postDelayed(()->{if(token==generation && allowed() && Status.encoded.get()>0) turnOff(c);},2000);
     }
     static void turnOff(Context c) {
         context=c.getApplicationContext();
@@ -104,7 +113,7 @@ final class ScreenOffController {
         });
     }
     static void restore() {
-        generation++;wanted=false;active=false;main.removeCallbacks(beat);
+        generation++;wanted=false;active=false;main.removeCallbacks(beat);if(rotationActive)main.post(beat);
         io.execute(()->{
             try {
                 IDisplayPower service=remote;if(service!=null) service.restore();
@@ -112,6 +121,34 @@ final class ScreenOffController {
             } catch(Exception e) { state="亮屏恢复失败；等待熄屏保护自动恢复";Trace.log("DISPLAY_POWER_ERROR",e.toString()); }
         });
     }
+    private static boolean rotationAllowed(){return context!=null && (rotationCheck || allowed())
+            && !context.getSystemService(KeyguardManager.class).isKeyguardLocked();}
+    static void holdLandscape(Context c,String pkg,Runnable ready) {
+        context=c.getApplicationContext();
+        if(!rotationAllowed() || !granted()){rotationState="需要 Shizuku 授权及有效投屏";ready.run();return;}
+        rotationWanted=pkg;rotationReady=ready;
+        if(remote==null)prepare(c);else switchLandscape();
+        main.postDelayed(()->{
+            if(rotationReady==ready){Runnable callback=rotationReady;releaseLandscape();rotationState="强制横屏超时，沿用应用方向";callback.run();}
+        },7000);
+    }
+    private static void switchLandscape() {
+        if(rotationWanted==null || !rotationAllowed())return;
+        String pkg=rotationWanted;int token=++rotationGeneration;
+        io.execute(()->{
+            try {
+                IDisplayPower service=remote;if(token!=rotationGeneration || service==null)return;
+                service.holdLandscape(lifetime,pkg);
+                main.post(()->{if(token==rotationGeneration){rotationActive=true;rotationState="已启用应用强制横屏";Trace.log("FORCED_ROTATION_ON","Landscape policy active for selected app");main.removeCallbacks(beat);main.post(beat);Runnable callback=rotationReady;rotationReady=null;if(callback!=null)callback.run();}});
+            }catch(Exception e){main.post(()->{if(token==rotationGeneration){Runnable callback=rotationReady;releaseLandscape();rotationState="强制横屏失败，沿用应用方向";Trace.log("FORCED_ROTATION_ERROR",e.toString());if(callback!=null)callback.run();}});}
+        });
+    }
+    static void releaseLandscape() {
+        rotationGeneration++;rotationActive=false;rotationWanted=null;rotationReady=null;
+        io.execute(()->{try{IDisplayPower service=remote;if(service!=null)service.releaseLandscape();rotationState="已恢复应用方向策略";}
+            catch(Exception e){Trace.log("FORCED_ROTATION_RESTORE_ERROR",e.toString());}});
+    }
+    static void restoreAll(){restore();releaseLandscape();}
     private static void fail(Exception e) {
         restore();state="熄屏失败，沿用已有显示配置";Trace.log("DISPLAY_POWER_ERROR",e.toString());
     }

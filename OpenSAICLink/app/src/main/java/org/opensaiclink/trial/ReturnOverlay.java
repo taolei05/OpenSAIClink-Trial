@@ -106,11 +106,11 @@ public final class ReturnOverlay {
 
     private void updateButtons(boolean showHome) {
         home.setVisibility(showHome ? View.VISIBLE : View.GONE);
-        screen.setVisibility(ScreenOffController.active || new SettingsStore(service).option(ScreenOffController.OPTION,false)?View.VISIBLE:View.GONE);
+        screen.setVisibility(ScreenOffController.active || ScreenOffController.granted()?View.VISIBLE:View.GONE);
         screen.setText(ScreenOffController.active?R.string.physical_screen_on:R.string.physical_screen_off);
         updateBrightnessLabel();
     }
-    private boolean keepAwake(){return Status.capturing && (ScreenOffController.active || Status.lowBrightnessProjection || new SettingsStore(service).option(ScreenOffController.OPTION,false));}
+    private boolean keepAwake(){return Status.capturing && (ScreenOffController.active || Status.lowBrightnessProjection || ScreenOffController.granted());}
 
     private void updateBrightnessLabel() {
         int label = ProjectionBrightness.isPending(service) ? R.string.restore_brightness : R.string.dim_brightness;

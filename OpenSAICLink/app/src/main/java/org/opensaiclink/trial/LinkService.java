@@ -176,7 +176,7 @@ public final class LinkService extends Service {
             }
             @Override public void sourceChanged(boolean paused){
                 Status.huPaused=paused;transport.resetVideo();SessionController.state.pause(paused);SessionController.publish();
-                if(paused)main.post(ScreenOffController::restore);
+                if(paused)main.post(ScreenOffController::restoreAll);
                 if(paused)RemoteTouchService.releaseCurrent();
                 Trace.log("HU_SOURCE",paused?"Paused by head unit":"Resumed by head unit");
                 ScreenEncoder current=encoder;if(!paused && current!=null)current.requestKeyFrame();
@@ -237,7 +237,6 @@ public final class LinkService extends Service {
             main.post(()->{
                 if(destroyed || !Status.capturing)return;
                 if(local)main.postDelayed(()->{if(!destroyed && Status.localTest && Status.capturing)ScreenOffController.turnOff(this);},2000);
-                else ScreenOffController.begin(this);
             });
             if(!local)main.postDelayed(()->{if(session!=null && Status.capturing)session.resume("");},1000);
             if(!local)worker.postDelayed(()->startAudio(false),1200);
@@ -268,7 +267,7 @@ public final class LinkService extends Service {
     private void stopWith(SessionState.Stage outcome,String message){main.post(()->{if(destroyed)return;terminal=outcome;terminalMessage=message;SessionController.state.stop();SessionController.publish();Status.capturing=false;RemoteTouchService.releaseCurrent();stopSelf();});}
     @Override public void onDestroy(){
         destroyed=true;main.removeCallbacksAndMessages(null);SessionController.state.stop();SessionController.publish();
-        ScreenOffController.restore();
+        ScreenOffController.restoreAll();
         if(receiverRegistered)unregisterReceiver(detachReceiver);
         Status.capturing=false;Status.usbOpen=false;Status.configured=false;Status.localTest=false;Status.huPaused=false;Status.showCarHome=false;Status.lowBrightnessProjection=false;
         RemoteTouchService.releaseCurrent();
