@@ -7,4 +7,6 @@ interface IDisplayPower {
     void holdLandscape(IBinder client, String packageName, int direction) = 4;
     boolean rotationHeartbeat() = 5;
     void releaseLandscape() = 6;
+    boolean injectTouch(IBinder client, in int[] ids, in float[] xs, in float[] ys, in boolean[] down) = 7;
+    void cancelTouch() = 8;
 }

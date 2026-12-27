@@ -5,14 +5,15 @@
     "PASS 3621 E6 checks; 1716 real events, 25 inconsistent UP coordinates corrected",
     "PASS 2624 formal layout/migration/session assertions",
     "PASS 723 USB audio protocol/queue/tone assertions; head-unit output untested",
-    "PASS 1376 independent audio log filtering/rotation/private ZIP assertions",
+    "PASS 1280 independent audio log filtering/rotation/private ZIP assertions",
     "PASS 12 display lease expiry/partial failure/restore checks",
     "PASS 87 forced rotation restoration/partial failure/manual choice checks",
     "PASS 10 bounded stream/short read/overflow/error checks",
     "PASS 145 projection direction lock/disconnect/shared left-right checks",
     "PASS 44 legacy/modern window commands and exact rotation recovery checks",
     "PASS 32 rotation lease duplicate resume/no-portrait-loop/recovery checks",
-    "PASS 221 touch relay missing-callback/unbind/reconnect/stale-owner checks"
+    "PASS 221 touch relay missing-callback/unbind/reconnect/stale-owner checks",
+    "PASS 13419 bounded touch batching/native pointer stream/latency/recovery checks"
   ],
   "phoneOrEmulatorUsed": false
 }

@@ -1,18 +1,18 @@
 # OpenSAICLink
 
-当前源码为 **1.1.1-test9**：最低 Android 10，补全车机触控服务断开、重连和手势回调超时恢复，区分系统开关与实际服务连接。保留 test8 的方向循环修复和 Android 14 及以上横屏窗口铺满处理。支持左/右横屏选择、方向锁定和 Shizuku / Root 两种特权方式，主页应用强制横屏共用相同方向。保留默认关闭的 USB 应用声音、三秒测试音、独立声音日志导出、[低亮保持投屏](docs/低亮保持投屏.md) 和 [物理熄屏投屏](docs/Shizuku熄屏投屏.md)。USB 入口和验证边界见 [USB 声音试验](docs/USB音频试验.md)。GitHub 正式发布仍为最低 Android 14 的 1.1.0；Android 10/11 需使用新测试包或当前源码构建。
+当前正式版为 **1.2.0**，最低 Android 10。包含触控响应优化、可选 Root／Shizuku 原生直接触控、15/30 帧选择、左右方向锁定、横屏窗口处理与手动物理熄屏。直接触控和 USB 声音默认关闭，保留无障碍回退；验证范围见 [1.2.0 发布说明](docs/releases/1.2.0.md)。
 
 本目录是当前 Android 应用工程，使用 Java 17 与 Android Views。可选物理熄屏功能接入 Shizuku API/provider 13.1.5；普通投屏不要求安装或授权 Shizuku。基于上游 E6/RC 投屏核心，增加 CarPlay 风格分页主页、自定义壁纸和应用管理。
 
-- [下载正式版 APK](https://github.com/taolei05/OpenSAIClink-Trial/releases/download/v1.1.0/OpenSAICLink-1.1.0.apk) · [Release](https://github.com/taolei05/OpenSAIClink-Trial/releases/tag/v1.1.0)
-- [发布说明](docs/releases/1.1.0.md) · [更新日志](../CHANGELOG.md)
+- [下载正式版 APK](https://github.com/taolei05/OpenSAIClink-Trial/releases/download/v1.2.0/OpenSAICLink-1.2.0.apk) · [Release](https://github.com/taolei05/OpenSAIClink-Trial/releases/tag/v1.2.0)
+- [发布说明](docs/releases/1.2.0.md) · [更新日志](../CHANGELOG.md)
 - [使用说明](docs/使用说明与实车检查.md) · [构建与签名](docs/构建与签名.md) · [车载主页开发说明](docs/车载主页开发说明.md)
 
 ## 版本与安装
 
 | 项目 | 值 |
 | --- | --- |
-| 当前源码 versionName / versionCode | 1.1.1-test9 / 116 |
+| 当前源码 versionName / versionCode | 1.2.0 / 120 |
 | 包名 | `org.opensaiclink.trial` |
 | 最低系统 / 目标 SDK | Android 10（29）/ 36 |
 | UI 与语言 | 原生 Android Views / Java 17 |
@@ -33,7 +33,8 @@ Android 10–13 使用旧版整屏授权；通知权限只在 Android 13 及以�
 - “低亮保持投屏”默认关闭，下次投屏生效。开启后手机调至 1% 并防止自动休眠，停止后恢复原亮度；悬浮“调亮”可临时恢复。它不是真正熄屏，不会改变电源键或绕过锁屏。
 - 授权 Shizuku 后，正常投屏不会自动熄屏；先在手机操作，再手动点击悬浮“熄屏/亮屏”。保留低亮作为备用，停止后恢复。手机仍解锁，不能用电源键锁屏代替。支持单个物理显示屏的手机。
 - “主页应用强制横屏”默认关闭：使用所选 Shizuku / Root，仅投屏主页打开的应用临时启用，退出后恢复方向及原兼容配置。Android 14 及以上临时请求横向全宽窗口；已在后台的页面可能需重新打开，固定排版应用仍受系统支持限制。修复说明见 [test8](docs/releases/1.1.1-test8.md)。
-- 连接页的车机触控状态显示实际服务是否连接；开关已开启但未绑定时明确提示。设置 → 连接 → 恢复车机触控，可清除等待中的手势，或进入系统设置重新开启本应用服务。详见 [test9 说明](docs/releases/1.1.1-test9.md)。
+- 设置 → 显示与操作 → 车机触控方式，可选默认无障碍或所选 Root / Shizuku 直接触控。直接触控仍须开启车机触控服务，并先授权所选特权方式，失败后新的点击回退无障碍。投屏帧率可选择最高 15/30 帧，详情见 [test10 说明](docs/releases/1.1.1-test10.md)。
+- 连接页的车机触控状态显示“已授权 / 未授权”；实际服务连接情况可在恢复入口查看。设置 → 连接 → 恢复车机触控，可清除等待中的手势，或进入系统设置重新开启本应用服务。详见 [test9 说明](docs/releases/1.1.1-test9.md)。
 - 设置 → 显示与操作 → 横屏方向：默认左横屏（摄像头左、充电口右），可选右横屏。“锁定投屏方向”默认关闭，开启后本应用页面及投屏保持所选方向，断开回到连接页也保持；主页应用强制横屏使用同一选择。系统方向在有效投屏或本应用前台锁定期间临时修改，离开并结束后恢复原值。
 - 设置 → 显示与操作 → 特权方式：选择 Shizuku 或 Root，再打开“物理熄屏与方向”授权。Root 模式无需 Shizuku；本应用前台锁定也由所选方式保持，退出后恢复。普通投屏不要求任一种特权授权，详见 [test7 说明](docs/releases/1.1.1-test7.md)。
 
@@ -60,4 +61,4 @@ Windows 使用 `gradlew.bat` 和 `python`；也可运行 `./build-release.ps1 -C
 
 旧九宫格布局可迁移为有序分页列表；新版 `apps2:` 格式不支持直接交给旧版读取。首次迁移保存旧布局备份。不要直接降级 APK，需要回退时用相同签名和更高 versionCode 构建修复版，并先备份配置。
 
-1.1.0 的离线回归与打包检查不替代 A7 实车验收。声音继续通过蓝牙；部分系统图层不可投屏，个别应用需要自动旋转或有自己的横屏限制。
+1.2.0 的离线回归与打包检查不替代 A7 实车验收。声音继续通过蓝牙；部分系统图层不可投屏，个别应用需要自动旋转或有自己的横屏限制。

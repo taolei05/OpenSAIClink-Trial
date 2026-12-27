@@ -4,7 +4,7 @@ import android.content.Intent;
 import android.os.IBinder;
 import com.topjohnwu.superuser.ipc.RootService;
 
-/** Root alternative to the Shizuku UserService; exposes the same bounded display-only IPC. */
+/** Root alternative to Shizuku; exposes fixed display operations and bounded touch snapshots. */
 public final class RootDisplayService extends RootService {
     private DisplayPowerService display;
     @Override public void onCreate(){display=new DisplayPowerService(this);}

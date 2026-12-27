@@ -7,11 +7,17 @@ import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.*;
 import java.util.zip.*;
+import java.util.concurrent.*;
+import java.util.concurrent.atomic.AtomicLong;
 public final class Trace {
     private static File directory,logFile;
     private static AudioLog audioLog;
     private static final ArrayDeque<String> tail=new ArrayDeque<>();
     private static final int LIMIT=1024*1024;
+    private static final AtomicLong touchPackets=new AtomicLong(),skippedTouchLogs=new AtomicLong();
+    private static final ThreadPoolExecutor touchLogs=new ThreadPoolExecutor(1,1,0,TimeUnit.MILLISECONDS,
+            new ArrayBlockingQueue<>(128),r->{Thread t=new Thread(r,"touch-logs");t.setDaemon(true);return t;},
+            (r,e)->skippedTouchLogs.incrementAndGet());
     public static synchronized void init(Context c){
         if(directory!=null)return;
         directory=new File(c.getFilesDir(),"diagnostics-v1");
@@ -20,7 +26,17 @@ public final class Trace {
         audioLog=new AudioLog(directory,256*1024);
         log("START",BuildConfig.VERSION_NAME+" Android="+Build.VERSION.SDK_INT+" model="+Build.MODEL);
     }
-    public static synchronized void log(String event,String detail){
+    public static void log(String event,String detail){
+        if((event.equals("RX_8") || event.equals("RX_9")) && detail.startsWith("motionevent")){
+            if(detail.endsWith("comm"))return;
+            if(detail.endsWith("move") && touchPackets.incrementAndGet()%64!=0)return;
+            async(event,detail);return;
+        }
+        write(event,detail);
+    }
+    static void async(String event,String detail){touchLogs.execute(()->write(event,detail));}
+    static long droppedTouchLogs(){return skippedTouchLogs.get();}
+    private static synchronized void write(String event,String detail){
         String line=new SimpleDateFormat("MM-dd HH:mm:ss.SSS",Locale.US).format(new Date())+" "+event+" "+detail.replace('\n',' ').replace('\r',' ');
         if(line.length()>3000)line=line.substring(0,3000);
         tail.add(line);

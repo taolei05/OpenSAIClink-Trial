@@ -1,11 +1,11 @@
 {
-  "builtAt": "2026-12-27T10:30:42.764399+00:00",
-  "apk": "OpenSAICLink-1.1.1-test9.apk",
+  "builtAt": "2026-12-27T13:07:40.285749+00:00",
+  "apk": "OpenSAICLink-1.2.0.apk",
   "package": "org.opensaiclink.trial",
-  "versionCode": 116,
-  "versionName": "1.1.1-test9",
-  "bytes": 444127,
-  "sha256": "bd6ee32bd0649b1a48e0b54b9b0c7b02bbf1c7789e0d11515bd235388880bc5c",
+  "versionCode": 120,
+  "versionName": "1.2.0",
+  "bytes": 464587,
+  "sha256": "b198025572a3adef85445614f52d2f5f21925c307827e95c9c27a9c063a809f0",
   "certificateSha256": "64b849cc99bf865cee5c6c4c7dce39f5ec2032ef07824b09efcca5a42ab2f855",
   "canReplaceE6SigningAndIdentity": false,
   "debuggable": false,
@@ -27,14 +27,15 @@
     "PASS 3621 E6 checks; 1716 real events, 25 inconsistent UP coordinates corrected",
     "PASS 2624 formal layout/migration/session assertions",
     "PASS 723 USB audio protocol/queue/tone assertions; head-unit output untested",
-    "PASS 1376 independent audio log filtering/rotation/private ZIP assertions",
+    "PASS 1280 independent audio log filtering/rotation/private ZIP assertions",
     "PASS 12 display lease expiry/partial failure/restore checks",
     "PASS 87 forced rotation restoration/partial failure/manual choice checks",
     "PASS 10 bounded stream/short read/overflow/error checks",
     "PASS 145 projection direction lock/disconnect/shared left-right checks",
     "PASS 44 legacy/modern window commands and exact rotation recovery checks",
     "PASS 32 rotation lease duplicate resume/no-portrait-loop/recovery checks",
-    "PASS 221 touch relay missing-callback/unbind/reconnect/stale-owner checks"
+    "PASS 221 touch relay missing-callback/unbind/reconnect/stale-owner checks",
+    "PASS 13419 bounded touch batching/native pointer stream/latency/recovery checks"
   ],
   "verbatimE6Core": {
     "WlFrame": "bac73bc6d15bb581e36889e54b11c344155ffbdf47d2fa06fe015c9138d8fa7f",
@@ -58,5 +59,7 @@
   "rotationDeviceTested": false,
   "thirdPartyLandscapeFullscreenTested": false,
   "touchRecoveryDeviceTested": false,
-  "carValidation": "1.1.1-test9 pending touch-recovery/direction-lock/fullscreen, Android 10/11 projection/touch and MY20_8 hardware audio acceptance"
+  "directTouchDefaultEnabled": false,
+  "directTouchDeviceTested": false,
+  "carValidation": "1.2.0 pending direct-touch/input-latency/fps-comparison/touch-recovery/direction-lock/fullscreen, Android 10/11 projection/touch and MY20_8 hardware audio acceptance"
 }

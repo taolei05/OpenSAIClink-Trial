@@ -101,8 +101,8 @@ def main():
     out = ROOT / 'dist'
     out.mkdir(exist_ok=True)
     checks = json.loads((out / 'offline-checks.json').read_text(encoding='utf-8-sig'))
-    require(len(checks['checks']) == 13 and all(c.startswith('PASS ') for c in checks['checks'])
-            and 'USB audio' in checks['checks'][4] and 'audio log' in checks['checks'][5] and 'display lease' in checks['checks'][6] and 'forced rotation' in checks['checks'][7] and 'bounded stream' in checks['checks'][8] and 'projection direction' in checks['checks'][9] and 'window commands' in checks['checks'][10] and 'no-portrait-loop' in checks['checks'][11] and 'missing-callback/unbind/reconnect' in checks['checks'][12],
+    require(len(checks['checks']) == 14 and all(c.startswith('PASS ') for c in checks['checks'])
+            and 'USB audio' in checks['checks'][4] and 'audio log' in checks['checks'][5] and 'display lease' in checks['checks'][6] and 'forced rotation' in checks['checks'][7] and 'bounded stream' in checks['checks'][8] and 'projection direction' in checks['checks'][9] and 'window commands' in checks['checks'][10] and 'no-portrait-loop' in checks['checks'][11] and 'missing-callback/unbind/reconnect' in checks['checks'][12] and 'native pointer stream/latency/recovery' in checks['checks'][13],
             'Offline checks missing or failed')
     target = out / ('OpenSAICLink-' + version_name + '.apk')
     shutil.copy2(source, target)
@@ -129,8 +129,8 @@ def main():
         'audioCaptureDeviceTested': False, 'android10ProjectionTested': False, 'android11DeviceTested': False,
         'deviceSmoke': device_smoke,
         'rotationDeviceTested': False, 'thirdPartyLandscapeFullscreenTested': False,
-        'touchRecoveryDeviceTested': False,
-        'carValidation': version_name + ' pending touch-recovery/direction-lock/fullscreen, Android 10/11 projection/touch and MY20_8 hardware audio acceptance'
+        'touchRecoveryDeviceTested': False, 'directTouchDefaultEnabled': False, 'directTouchDeviceTested': False,
+        'carValidation': version_name + ' pending direct-touch/input-latency/fps-comparison/touch-recovery/direction-lock/fullscreen, Android 10/11 projection/touch and MY20_8 hardware audio acceptance'
     }
     (out / 'build-info.json').write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     (out / 'signature-verification.txt').write_text(signature, encoding='utf-8')

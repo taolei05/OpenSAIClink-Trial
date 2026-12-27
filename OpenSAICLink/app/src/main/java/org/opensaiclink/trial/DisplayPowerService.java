@@ -15,6 +15,7 @@ import java.io.IOException;
 /** Shizuku UserService: only fixed main-display operations, no general shell API. */
 public final class DisplayPowerService extends IDisplayPower.Stub {
     private final int ownerUid;
+    private final DirectInputService input;
     private final WindowRotationCommands rotationCommands;
     private volatile long lastActivity=SystemClock.elapsedRealtime();
     private IBinder client;
@@ -25,6 +26,7 @@ public final class DisplayPowerService extends IDisplayPower.Stub {
 
     public DisplayPowerService(Context context) {
         ownerUid=context.getApplicationInfo().uid;
+        input=new DirectInputService(context);
         rotationCommands=new WindowRotationCommands(DisplayPowerService::command,this::legacyFixedPolicy);
         rotation=new RotationLease(this::newRotationPolicy,8000);
         Executors.newSingleThreadScheduledExecutor().scheduleWithFixedDelay(()->{
@@ -41,7 +43,11 @@ public final class DisplayPowerService extends IDisplayPower.Stub {
         }
         if(!pending() && now-lastActivity>15000)System.exit(0);
     }
-    private boolean pending(){return lease.pending() || rotation.pending();}
+    private boolean pending(){return lease.pending() || rotation.pending() || input.pending();}
+    @Override public boolean injectTouch(IBinder token,int[] ids,float[] xs,float[] ys,boolean[] down){
+        enforceOwner();lastActivity=SystemClock.elapsedRealtime();return input.frame(token,ids,xs,ys,down);
+    }
+    @Override public void cancelTouch(){enforceOwner();input.cancel();}
     private void enforceOwner() { if(Binder.getCallingUid()!=ownerUid) throw new SecurityException("Wrong display client"); }
     @Override public synchronized void turnOff(IBinder token) {
         enforceOwner();
@@ -99,6 +105,7 @@ public final class DisplayPowerService extends IDisplayPower.Stub {
         catch(Exception e){throw new IllegalStateException("Rotation restoration pending",e);}
     }
     private synchronized void recover() {
+        input.cancel();
         try { lease.restore(); }
         catch(Exception e) { Log.e("OpenSAICLink","DISPLAY_RESTORE_ERROR",e); }
         try { rotation.restore(); }

@@ -24,6 +24,7 @@ final class TouchRelayHealth<T> {
         busy=false;return true;
     }
     synchronized boolean busy(T service){return owner==service && busy;}
+    synchronized boolean waiting(T service,long token){return owner==service && busy && token==sequence;}
     synchronized boolean expire(T service,long now){
         if(owner!=service || !busy || now<deadline)return false;
         reset(service);return true;

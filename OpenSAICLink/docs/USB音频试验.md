@@ -1,6 +1,6 @@
 # USB 声音试验与独立日志
 
-测试版本：`1.1.1-usb-audio1` / versionCode 108。沿用本 Fork 的签名，可覆盖当前同签名版本。功能默认关闭，尚未完成 `AP31_MY20_8_MP5_31.05_200415_R` 车机的出声验收。
+当前正式版：`1.2.0` / versionCode 120；USB 声音保持试验功能。沿用本 Fork 的签名，可覆盖当前同签名版本。功能默认关闭，尚未完成 `AP31_MY20_8_MP5_31.05_200415_R` 车机的出声验收。
 
 ## 手机入口
 
@@ -40,8 +40,8 @@ Android 只允许采集目标应用授权的 MEDIA/GAME/UNKNOWN 用途。部分�
 - 停止时清理积压，发送 PCM END 后发送媒体停止状态，最多等待 200ms 写完再关 USB。断线清理只能尽力而为；丢包统计包含停止时清理的样本。
 - 仅将长度、magic、来源和命令符合条件的回执记为诊断，不将回执当成实际有声证明。
 - `UsbAudioTest` 检查黄金封包、真实 WlPacketWriter 输出、队列边界、公平调度、token、关闭唤醒与清理。
-- `AudioLogTest` 用真实文件与 ZIP 验证轮换上限、UTF-8、并发导出和隐私隔离；`tests/run_offline.py` 共运行六组检查。
-- 发布核验只允许新增 RECORD_AUDIO；记录 VideoQueue/AoaTransport 的有意修改，其余八个 E6 核心仍逐字节核对。
+- `AudioLogTest` 用真实文件与 ZIP 验证轮换上限、UTF-8、并发导出和隐私隔离；`tests/run_offline.py` 当前共运行十四组检查。
+- 相对 E6 的发布核验允许新增 RECORD_AUDIO 和 Shizuku API 权限；记录 VideoQueue/AoaTransport 的有意修改，其余八个 E6 核心仍逐字节核对。
 
 本轮离线、构建、手机界面和导出检查不能替代实际投屏期间的声音采集及车机出声验收。
 

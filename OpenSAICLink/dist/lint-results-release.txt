@@ -8,7 +8,7 @@
    will handle it in the background.
 
 /Volumes/Expansion/Mac/OpenSAIClink-Trial/OpenSAICLink/app/build.gradle:7: Warning: Not targeting the latest versions of Android; compatibility modes apply. Consider testing and updating this version. Consult the android.os.Build.VERSION_CODES javadoc for details. [OldTargetApi]
- defaultConfig { applicationId 'org.opensaiclink.trial'; minSdk 29; targetSdk 36; versionCode 116; versionName '1.1.1-test9' }
+ defaultConfig { applicationId 'org.opensaiclink.trial'; minSdk 29; targetSdk 36; versionCode 120; versionName '1.2.0' }
                                                                     ~~~~~~~~~~~~
 
    Explanation for issues of type "OldTargetApi":
@@ -44,16 +44,16 @@
 /Volumes/Expansion/Mac/OpenSAIClink-Trial/OpenSAICLink/app/src/main/java/org/opensaiclink/trial/AndroidOrientationCompat.java:21: Warning: Accessing internal APIs via reflection is not supported and may not work on all devices or in the future [PrivateApi]
             Class<?> wrapper=Class.forName("com.android.internal.compat.CompatibilityChangeConfig");
                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/Volumes/Expansion/Mac/OpenSAIClink-Trial/OpenSAICLink/app/src/main/java/org/opensaiclink/trial/DisplayPowerService.java:111: Warning: Accessing internal APIs via reflection is not supported and may not work on all devices or in the future [PrivateApi]
+/Volumes/Expansion/Mac/OpenSAIClink-Trial/OpenSAICLink/app/src/main/java/org/opensaiclink/trial/DisplayPowerService.java:118: Warning: Accessing internal APIs via reflection is not supported and may not work on all devices or in the future [PrivateApi]
         IBinder binder=(IBinder)Class.forName("android.os.ServiceManager").getMethod("getService",String.class).invoke(null,"activity_task");
                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/Volumes/Expansion/Mac/OpenSAIClink-Trial/OpenSAICLink/app/src/main/java/org/opensaiclink/trial/DisplayPowerService.java:112: Warning: Accessing internal APIs via reflection is not supported and may not work on all devices or in the future [PrivateApi]
+/Volumes/Expansion/Mac/OpenSAIClink-Trial/OpenSAICLink/app/src/main/java/org/opensaiclink/trial/DisplayPowerService.java:119: Warning: Accessing internal APIs via reflection is not supported and may not work on all devices or in the future [PrivateApi]
         Class<?> api=Class.forName("android.app.IActivityTaskManager");
                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/Volumes/Expansion/Mac/OpenSAIClink-Trial/OpenSAICLink/app/src/main/java/org/opensaiclink/trial/DisplayPowerService.java:113: Warning: Accessing internal APIs via reflection is not supported and may not work on all devices or in the future [PrivateApi]
+/Volumes/Expansion/Mac/OpenSAIClink-Trial/OpenSAICLink/app/src/main/java/org/opensaiclink/trial/DisplayPowerService.java:120: Warning: Accessing internal APIs via reflection is not supported and may not work on all devices or in the future [PrivateApi]
         Object manager=Class.forName("android.app.IActivityTaskManager$Stub").getMethod("asInterface",IBinder.class).invoke(null,binder);
                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/Volumes/Expansion/Mac/OpenSAIClink-Trial/OpenSAICLink/app/src/main/java/org/opensaiclink/trial/DisplayPowerService.java:121: Warning: Accessing internal APIs via reflection is not supported and may not work on all devices or in the future [PrivateApi]
+/Volumes/Expansion/Mac/OpenSAIClink-Trial/OpenSAICLink/app/src/main/java/org/opensaiclink/trial/DisplayPowerService.java:128: Warning: Accessing internal APIs via reflection is not supported and may not work on all devices or in the future [PrivateApi]
         Class<?> global=Class.forName("android.hardware.display.DisplayManagerGlobal");
                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -475,7 +475,7 @@ final class CarHomeView extends LinearLayout {
 /Volumes/Expansion/Mac/OpenSAIClink-Trial/OpenSAICLink/app/src/main/java/org/opensaiclink/trial/MainActivity.java:193: Warning: Do not concatenate text displayed with setText. Use resource string with placeholders. [SetTextI18n]
         pager.observe(page->{appPage=page;pages.setText("‹  "+(page+1)+" / "+pager.pageCount()+"  ›");});
                                                                ~~~~~~
-/Volumes/Expansion/Mac/OpenSAIClink-Trial/OpenSAICLink/app/src/main/java/org/opensaiclink/trial/MainActivity.java:547: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
+/Volumes/Expansion/Mac/OpenSAIClink-Trial/OpenSAICLink/app/src/main/java/org/opensaiclink/trial/MainActivity.java:568: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
         include.setText("\u5305\u542b\u4e0a\u6b21\u5f55\u5c4f\u7247\u6bb5\uff08\u6700\u591a 10 MiB\uff09");
                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 

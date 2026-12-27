@@ -184,9 +184,16 @@ final class ScreenOffController {
     }
     static boolean useRoot(Context c){return c!=null && "root".equals(c.getSharedPreferences("trial",Context.MODE_PRIVATE).getString(BACKEND,"shizuku"));}
     static String backendLabel(Context c){return useRoot(c)?"Root":"Shizuku";}
+    static IDisplayPower touchService(Context c){
+        context=c.getApplicationContext();
+        if(remote==null)prepare(c);
+        return granted()?remote:null;
+    }
+    static IBinder touchLifetime(){return lifetime;}
     static void selectBackend(Context c,boolean root){
         context=c.getApplicationContext();
         if(useRoot(context)==root)return;
+        RemoteTouchService.releaseCurrent();
         restoreAll();
         IDisplayPower previous=remote;remote=null;binding=false;rootBinding=false;backendGeneration++;
         context.getSharedPreferences("trial",Context.MODE_PRIVATE).edit().putString(BACKEND,root?"root":"shizuku").apply();

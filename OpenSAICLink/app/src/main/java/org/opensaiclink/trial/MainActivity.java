@@ -162,7 +162,7 @@ public final class MainActivity extends Activity implements SessionController.Ob
         connectionTitle.setText(SessionController.label(s));
         connectionHint.setText(!s.message.isEmpty()?s.message:s.projecting()?"\u624b\u673a\u5e94\u7528\u6b63\u5728\u663e\u793a\u5230\u8f66\u673a\uff0c\u968f\u65f6\u53ef\u8fd4\u56de\u4e3b\u9875\u3002":s.stage==SessionState.Stage.AUTHORIZING?"\u8bf7\u5728\u7cfb\u7edf\u5f39\u7a97\u4e2d\u9009\u62e9\u5171\u4eab\u6574\u4e2a\u5c4f\u5e55\u3002":"\u5148\u5f00\u542f\u8f66\u673a\u89e6\u63a7\uff0c\u518d\u8fde\u63a5\u6570\u636e\u7ebf\u5e76\u5f00\u59cb\u6295\u5c4f\u3002");
         usbValue.setText(s.configured?"\u5df2\u5c31\u7eea":s.usb?"\u7b49\u5f85\u8f66\u673a\u54cd\u5e94":usbPending?"\u7b49\u5f85\u6388\u6743":"\u672a\u8fde\u63a5");
-        touchValue.setText(RemoteTouchService.connectionLabel(this));
+        touchValue.setText(RemoteTouchService.enabled(this)?"已授权":"未授权");
         shareValue.setText(s.projecting()?"\u5171\u4eab\u4e2d":s.stage==SessionState.Stage.AUTHORIZING?"\u7b49\u5f85\u6388\u6743":"\u5f00\u59cb\u65f6\u6388\u6743");
         boolean busy=s.stage==SessionState.Stage.CONNECTING||s.stage==SessionState.Stage.AUTHORIZING||s.stage==SessionState.Stage.STARTING||s.stage==SessionState.Stage.STOPPING||usbPending;
         primary.setText(s.projecting()?"\u8fd4\u56de\u8f66\u8f7d\u4e3b\u9875":!s.touch?"\u5f00\u542f\u8f66\u673a\u89e6\u63a7":s.canStart()?"\u5f00\u59cb\u6295\u5c4f":busy?"\u8bf7\u7a0d\u5019\u2026":"\u8fde\u63a5\u8f66\u673a");
@@ -304,10 +304,14 @@ public final class MainActivity extends Activity implements SessionController.Ob
         ui.add(display,ui.text(getString(R.string.low_brightness_projection_help),13,ui.muted),-2,4);
         display.addView(ui.row("特权方式",ScreenOffController.backendLabel(this),v->choosePrivilegeBackend()));
         display.addView(ui.row("物理熄屏与方向",ScreenOffController.granted()?"手动控制":"需授权",v->startActivity(new Intent(this,ScreenOffActivity.class))));
+        display.addView(ui.row("车机触控方式",settings.option(RemoteTouchService.DIRECT_TOUCH,false)?ScreenOffController.backendLabel(this)+" 直接触控":"无障碍",v->chooseTouchChannel()));
+        ui.add(display,ui.text("直接触控复用所选 Root 或 Shizuku 授权；仍须开启车机触控服务。特权通道未就绪或失败时，新的点击使用无障碍。",13,ui.muted),-2,4);
         toggle(display,"主页应用强制横屏（"+ScreenOffController.backendLabel(this)+"）",ScreenOffController.FORCE_LANDSCAPE,false,false);
         ui.add(display,ui.text("需授权所选的 Shizuku 或 Root。从投屏主页打开时按所选方向横屏，并尝试按横向全宽展开，退出后恢复。已运行的旧页面可能需退出后重新打开。",13,ui.muted),-2,4);
         toggle(display,"\u53cc\u6307\u7f29\u653e","multitouch",true,false);
         toggle(display,"\u4f18\u5148\u4f4e\u5ef6\u8fdf","responsive",true,true);
+        int selectedFps=getSharedPreferences("trial",MODE_PRIVATE).getInt("projection_fps",0);
+        display.addView(ui.row("投屏帧率",selectedFps==0?"跟随现有设置":selectedFps+" 帧",v->chooseProjectionFps()));
         toggle(display,"\u6295\u5c4f\u65f6\u81ea\u52a8\u65cb\u8f6c","landscape",true,false);
         display.addView(ui.row("横屏方向",ProjectionRotation.direction(this)==ProjectionDirection.LEFT?"左横屏":"右横屏",v->chooseDirection()));
         toggle(display,"锁定投屏方向",ProjectionRotation.LOCK_DIRECTION,false,false);
@@ -384,6 +388,23 @@ public final class MainActivity extends Activity implements SessionController.Ob
                 ScreenOffController.useRoot(this)?1:0,(dialog,which)->{
                     ScreenOffController.selectBackend(this,which==1);dialog.dismiss();render();
                     if(!ScreenOffController.granted())toast("请打开“物理熄屏与方向”授权 "+ScreenOffController.backendLabel(this));
+                }).setNegativeButton("取消",null).show();
+    }
+    private void chooseTouchChannel(){
+        String[] choices={"无障碍（默认）",ScreenOffController.backendLabel(this)+" 直接触控"};
+        new AlertDialog.Builder(this).setTitle("车机触控方式").setSingleChoiceItems(choices,
+                settings.option(RemoteTouchService.DIRECT_TOUCH,false)?1:0,(dialog,which)->{
+                    settings.setOption(RemoteTouchService.DIRECT_TOUCH,which==1);RemoteTouchService.releaseCurrent();
+                    if(which==1){ScreenOffController.prepare(this);if(!ScreenOffController.granted())toast("请在“物理熄屏与方向”授权 "+ScreenOffController.backendLabel(this));}
+                    dialog.dismiss();render();
+                }).setNegativeButton("取消",null).show();
+    }
+    private void chooseProjectionFps(){
+        int current=getSharedPreferences("trial",MODE_PRIVATE).getInt("projection_fps",0);
+        new AlertDialog.Builder(this).setTitle("投屏帧率")
+                .setSingleChoiceItems(new String[]{"跟随现有设置","最高 15 帧（省带宽）","最高 30 帧（更流畅）"},current==15?1:current==30?2:0,(dialog,which)->{
+                    getSharedPreferences("trial",MODE_PRIVATE).edit().putInt("projection_fps",new int[]{0,15,30}[which]).apply();
+                    dialog.dismiss();nextCaptureNotice();render();
                 }).setNegativeButton("取消",null).show();
     }
     private void touchRecovery(){

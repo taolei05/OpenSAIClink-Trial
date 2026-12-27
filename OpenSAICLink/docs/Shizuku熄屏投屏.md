@@ -1,6 +1,6 @@
 # Shizuku / Root 物理熄屏投屏
 
-1.1.1-test8（115），最低 Android 10，手动控制。关闭手机物理面板并保持系统和采集运行，不是按电源键锁屏，也不是车机独立桌面。test8 修复重复锁定造成的横竖反复切换，并改善横屏窗口铺满；实车效果尚待验证，下文 K80 的测试记录针对此前 Android 16 构建。
+1.2.0（120），最低 Android 10，手动控制。关闭手机物理面板并保持系统和采集运行，不是按电源键锁屏，也不是车机独立桌面。test8 修复重复锁定造成的横竖反复切换，并改善横屏窗口铺满；实车效果尚待验证，下文 K80 的测试记录针对此前 Android 16 构建。
 
 Root 手机可在“设置 → 显示与操作 → 特权方式”选择 Root，再到“物理熄屏与方向”授权；后续熄屏和方向操作与 Shizuku 共用。详见 [test7 说明](releases/1.1.1-test7.md)。以下 Shizuku 启动步骤仅适用于 Shizuku 方式。
 
@@ -27,7 +27,7 @@ Root 手机可在“设置 → 显示与操作 → 特权方式”选择 Root，
 - 通过 Shizuku UserService 以 shell 身份调用底层 `SurfaceControl.setDisplayPowerMode`。Android 14 及以上显示 token 通过系统 `DisplayControl` 获取，参考 scrcpy 的系统类加载方法。只支持一个物理面板，遇到多个物理屏幕时拒绝操作，避免误关其他显示。
 - `cmd display power-off 0` 在本机关闭面板后使编码停在 46 帧，因此未采用该方案。底层接口测试中熄屏时编码从 42 增至 196；用户确认手机完全熄灭。
 - 应用每两秒续约；独立服务最多约八秒未收到心跳时恢复面板。应用进程 Binder 死亡时立即恢复；恢复失败保留待恢复状态并重试。进程死亡测试中 SurfaceFlinger 从 `powerMode=Off` 回到 `powerMode=On`。
-- 特权接口仅允许应用 UID 调用固定的显示操作，不暴露任意命令执行。Shizuku provider 使用系统签名权限保护；不新增互联网或存储权限。
+- 特权接口仅允许应用 UID 调用固定的显示操作和已选择的直接触控，不暴露任意命令执行。Shizuku provider 使用系统签名权限保护；不新增互联网或存储权限。
 - Shizuku 服务被系统强制终止等情况无法保证所有机型的恢复行为，未做跨机型验收。测试时可用电脑在必要时通过 `cmd display power-off 0` 后接 `cmd display power-reset 0` 恢复显示；不能用这组命令判断采集已保持。
 
 ## 主页应用强制横屏

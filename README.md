@@ -1,34 +1,31 @@
-# OpenSAICLink 1.1.0
+# OpenSAICLink 1.2.0
 
-面向支持 SAICLink 的 A7 车机的 Android 投屏应用，使用原生 **Java + Android Views** 开发。本 Fork 在上游投屏与触控核心基础上，提供 CarPlay 风格的分页车载主页、自定义壁纸和应用管理。
+面向支持 SAICLink 的 A7 车机的 Android 投屏应用，使用原生 Java + Android Views 开发。提供分页车载主页、自定义壁纸、应用管理及车机触控。
 
-**当前正式版：1.1.0（2026-12-03）**。这是本 Fork 的版本发布；CarPlay 风格仅指界面，不代表支持 Apple CarPlay 协议。1.1.0 的 A7 实车兼容性仍需驻车验证。
+**当前正式版：1.2.0（2026-12-27）**，最低 Android 10（API 29），目标 SDK 36。支持左／右横屏与方向锁定、手动熄屏和可选 Root／Shizuku 直接触控。车载界面采用 CarPlay 风格，连接仍使用 SAICLink 协议。
 
-- [下载安装包](https://github.com/taolei05/OpenSAIClink-Trial/releases/download/v1.1.0/OpenSAICLink-1.1.0.apk) · [正式发布页](https://github.com/taolei05/OpenSAIClink-Trial/releases/tag/v1.1.0)
-- [1.1.0 发布说明](OpenSAICLink/docs/releases/1.1.0.md) · [更新日志](CHANGELOG.md)
-- [开发与构建](OpenSAICLink/README.md) · [构建与签名](OpenSAICLink/docs/构建与签名.md) · [使用与实车检查](OpenSAICLink/docs/使用说明与实车检查.md)
-
-当前源码为 **1.1.1-test9（未发布）**，最低支持 Android 10，补全车机触控服务断开、重连及手势回调超时的恢复，提供触控恢复入口。保留 test8 的方向循环修复与横屏窗口铺满处理。支持左/右横屏选择与方向锁定，可选择 Shizuku 或 Root 运行物理熄屏和主页应用强制横屏。包含默认关闭的 [USB 声音试验与独立声音日志导出](OpenSAICLink/docs/USB音频试验.md)、[低亮保持投屏](OpenSAICLink/docs/低亮保持投屏.md)，以及手动控制的 [Shizuku 物理熄屏投屏与应用横屏](OpenSAICLink/docs/Shizuku熄屏投屏.md)。此前 K80 / Android 16 已验证物理熄屏期间继续采集和异常退出后恢复显示；Android 10/11 的车机画面、触控仍待驻车验收。
+- [下载安装包](https://github.com/taolei05/OpenSAIClink-Trial/releases/download/v1.2.0/OpenSAICLink-1.2.0.apk) · [SHA-256 校验](https://github.com/taolei05/OpenSAIClink-Trial/releases/download/v1.2.0/OpenSAICLink-1.2.0.apk.sha256) · [正式发布页](https://github.com/taolei05/OpenSAIClink-Trial/releases/tag/v1.2.0)
+- [1.2.0 发布说明](OpenSAICLink/docs/releases/1.2.0.md) · [更新日志](CHANGELOG.md)
+- [使用与实车检查](OpenSAICLink/docs/使用说明与实车检查.md) · [开发与构建](OpenSAICLink/README.md) · [构建与签名](OpenSAICLink/docs/构建与签名.md)
 
 ## 主要功能
 
-- 车载主页采用左侧快捷栏和应用网格，横屏每页八个图标，左右滑动继续浏览；应用数量不再限制为八个。
-- 手机“应用”页统一添加任意可启动应用，支持多选，只保留一个“添加应用”入口。
-- 手机端长按进入编辑模式，点击图标上的 × 移除快捷方式，点击“完成”退出；不会卸载手机应用。
-- 投屏主页与预览主页长按拖动排序，拖到边缘可跨页移动，顺序自动保存；添加、移除仅在手机“应用”页进行。
-- 自定义车载壁纸，支持恢复默认；图标统一圆角，优化白边和侧栏显示。
-- 保留 USB 投屏、车机触控、双指手势、悬浮主页返回和诊断导出。点击应用启动仍要求先开始投屏。
+- 分页车载主页：侧栏时间、电量和快捷入口，横屏每页八个图标，可继续添加应用。
+- 手机“应用”页统一多选添加，长按移除；投屏和预览页支持排序、边缘跨页拖动，配置自动保存。
+- 自定义壁纸、双指手势、悬浮返回主页、日志导出。第三方应用仍须先投屏再启动。
+- 左／右横屏和方向锁定共用同一选择，默认左横屏为摄像头左、充电口右；修复重复方向申请造成的旋转循环。
+- Shizuku／Root 可选授权：手动物理熄屏、主页应用横屏，以及默认关闭的原生直接触控。保留无障碍回退和触控恢复入口。
+- 按下／抬起立即处理，连续移动固定截止时间补发；触控日志异步采样，投屏可选最高 15／30 帧。
+- 默认关闭的 [USB 声音试验](OpenSAICLink/docs/USB音频试验.md)、[低亮保持投屏](OpenSAICLink/docs/低亮保持投屏.md) 与 [物理熄屏和横屏](OpenSAICLink/docs/Shizuku熄屏投屏.md)。
 
 ## 安装与升级
 
-当前源码和 **1.1.1-test9** 最低支持 **Android 10（API 29）**，目标 SDK 36；上方正式版 1.1.0 下载链接仍为最低 Android 14 的旧包，Android 10/11 请使用新测试包或自行构建。主要沿用上游 REDMI K80 / A7 的连接适配，新增兼容路径的实车效果仍需验证。触控恢复与验证边界见 [test9 说明](OpenSAICLink/docs/releases/1.1.1-test9.md)，方向及铺满策略见 [test8 说明](OpenSAICLink/docs/releases/1.1.1-test8.md)。
+1. 下载本 Fork 的 1.2.0 APK，可与同页 `.sha256` 文件核对。
+2. 本 Fork 1.1.0 和 1.1.1 测试版可直接覆盖升级，保留设置、应用列表与壁纸，不要先卸载。上游 E6/RC 证书不同，不能直接覆盖，更换来源前先备份。
+3. 开启“OpenSAICLink 车机触控”无障碍服务，连接车机 USB，开始投屏并按系统提示授权共享整个屏幕。
+4. 需要直接触控时，在“设置 → 显示与操作”选择并授权 Root／Shizuku，再选择“车机触控方式 → 直接触控”。默认继续使用无障碍。
 
-1. 从本 Fork 的 Release 下载 APK，可对照同页 `.sha256` 文件校验。
-2. 本 Fork 1.1.0 沿用本次开发版本的签名，可覆盖已安装的同签名版本并保留应用列表与壁纸。
-3. **上游 E6 / RC 使用另一张证书，不能直接覆盖安装。** 更换来源时先备份配置；卸载会清除应用数据。请勿为了升级先卸载当前同签名版本。
-4. 开启“车机触控”无障碍服务，连接 USB 并授权屏幕共享。声音继续通过手机与车机的蓝牙连接播放。
-
-本次发布证书 SHA-256：
+发布证书 SHA-256：
 
 ```text
 64b849cc99bf865cee5c6c4c7dce39f5ec2032ef07824b09efcca5a42ab2f855
@@ -36,17 +33,15 @@
 
 ## 源码与验证
 
-当前应用工程在 **`OpenSAICLink/`**，请用 Android Studio 打开该目录。根目录工程和 E6 文档保留为历史资料。
+当前应用工程在 `OpenSAICLink/`，Android Studio 应打开该目录。构建使用 JDK 17、Android SDK 36、Build Tools 36.0.0、Gradle 9.4.1、AGP 9.2.1 和 Python 3；签名材料与本地 SDK 配置不随源码上传。
 
-构建需要 JDK 17、Android SDK 36、Build Tools 36.0.0 和 Python 3；Gradle 9.4.1 / AGP 9.2.1 由工程固定。签名材料保存在本机 `.private/`，不上传仓库，首次构建前须自行配置。完整步骤见[构建与签名](OpenSAICLink/docs/构建与签名.md)。
+Release 构建、Android Lint、十四组离线回归，以及 APK 身份、签名、对齐和通信核心核验结果随 Release 提供。触控优化回归包含两份历史 A7 记录回放；手机安装与接口探测不能代替车机验收，详细范围见[发布说明](OpenSAICLink/docs/releases/1.2.0.md)。
 
-1.1.0 发布检查包含 14,007 项离线断言、Release 构建、Android Lint、APK 身份/签名/对齐检查和 E6 通信核心对照。具体结果及设备验证边界见[发布说明](OpenSAICLink/docs/releases/1.1.0.md)，附件提供 SHA-256 与构建记录。
-
-部分系统图层可能不出现在共享画面，部分应用需要手机开启自动旋转。测试版可通过 Shizuku 尝试主页应用强制横屏，已运行页面可能需重新打开，不能保证所有应用排版正常。本项目不包含 USB 音频、内置地图/播放器或自动更新。
+实际直接触控、倒挡返回、跨机型铺满、15/30 帧手感和 USB 音频出声仍待驻车验收。Android 14 及以上尝试应用全宽横屏；Android 10–13 的固定竖屏应用受系统能力限制。已打开的旧页面可能需正常退出后重新打开。默认声音沿用蓝牙，不含内置地图、播放器或自动更新。
 
 ## 上游与历史资料
 
-基于 [ZxxXinI/OpenSAIClink-Trial](https://github.com/ZxxXinI/OpenSAIClink-Trial) 二次开发，感谢上游对投屏协议、触控和实车适配的工作。下方 E6 内容保留当时状态，其中历史签名、安装包和验收结论不代表本 Fork 1.1.0 的交付结果。
+基于 [ZxxXinI/OpenSAIClink-Trial](https://github.com/ZxxXinI/OpenSAIClink-Trial) 二次开发。下方 E6 内容保留当时状态，其历史签名、安装包与验收结论不代表本 Fork 1.2.0 的交付结果。
 
 ---
 

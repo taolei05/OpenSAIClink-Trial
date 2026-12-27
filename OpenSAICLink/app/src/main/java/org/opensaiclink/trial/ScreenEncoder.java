@@ -55,7 +55,9 @@ public final class ScreenEncoder {
         projection.registerCallback(callback,owner);
         refreshDisplayBounds();
         boolean responsive=context.getSharedPreferences("trial",Context.MODE_PRIVATE).getBoolean("responsive",true);
-        fps=responsive?Math.min(fps,15):fps;Status.encoderFps=fps;
+        int chosenFps=context.getSharedPreferences("trial",Context.MODE_PRIVATE).getInt("projection_fps",0);
+        int fpsLimit=chosenFps==15 || chosenFps==30?chosenFps:responsive?15:30;
+        fps=Math.min(fps,fpsLimit);Status.encoderFps=fps;
         MediaFormat format=MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC,width,height);
         format.setInteger(MediaFormat.KEY_COLOR_FORMAT,MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface);
         format.setInteger(MediaFormat.KEY_BIT_RATE,responsive?1200000:Math.max(1000000,Math.min(4000000,width*height*3)));
