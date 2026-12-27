@@ -12,6 +12,8 @@ import android.view.Surface;
 
 /** Temporarily locks rotation and saves the original settings for recovery. */
 public final class ProjectionRotation {
+    static final String LOCK_DIRECTION="lock_projection_direction";
+    private static final String DIRECTION="projection_direction";
     private static final int AUTO = 0;
     private static final String APPLIED_ROTATION = "applied_rotation";
     private static final String PENDING_ROTATION = "pending_rotation";
@@ -24,13 +26,38 @@ public final class ProjectionRotation {
     }
 
     public static synchronized void apply(Context context) {
-        if (state(context).getBoolean("landscape", true) && Settings.System.canWrite(context)) {
-            lock(context, Surface.ROTATION_90);
+        if ((state(context).getBoolean("landscape", true) || isLocked(context)) && Settings.System.canWrite(context)) {
+            lock(context, direction(context));
         }
+    }
+
+    static int direction(Context context){return ProjectionDirection.normalize(state(context).getInt(DIRECTION,ProjectionDirection.LEFT));}
+    static boolean isLocked(Context context){return state(context).getBoolean(LOCK_DIRECTION,false);}
+    static String directionLabel(Context context){return direction(context)==ProjectionDirection.LEFT?"左横屏（摄像头左，充电口右）":"右横屏（摄像头右，充电口左）";}
+    static synchronized boolean setDirection(Context context,int direction){
+        if(!state(context).edit().putInt(DIRECTION,ProjectionDirection.normalize(direction)).commit())return false;
+        settingsChanged(context);
+        return true;
+    }
+    static synchronized void settingsChanged(Context context){
+        manualOrientation=ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
+        if(Status.capturing && !Status.localTest){
+            if(state(context).getBoolean("landscape",true) || isLocked(context))apply(context);
+            else restore(context);
+        }
+        ScreenOffController.refreshLandscapeDirection(context);
+        SessionController.publish();
+    }
+    static synchronized void maintain(Context context){
+        if(!Status.capturing || Status.localTest || !isLocked(context) || !Settings.System.canWrite(context))return;
+        ContentResolver resolver=context.getContentResolver();
+        if(Settings.System.getInt(resolver,Settings.System.USER_ROTATION,-1)!=direction(context)
+                || Settings.System.getInt(resolver,Settings.System.ACCELEROMETER_ROTATION,-1)!=AUTO)apply(context);
     }
 
     static synchronized boolean toggle(Context context) {
         if (!Status.capturing || !Settings.System.canWrite(context)) return false;
+        if(isLocked(context))return setDirection(context,ProjectionDirection.opposite(direction(context)));
 
         Display display = context.getSystemService(DisplayManager.class).getDisplay(Display.DEFAULT_DISPLAY);
         if (display == null) return false;
@@ -40,18 +67,17 @@ public final class ProjectionRotation {
                 == Configuration.ORIENTATION_LANDSCAPE;
         boolean quarterTurn = currentRotation == Surface.ROTATION_90 || currentRotation == Surface.ROTATION_270;
         boolean naturalLandscape = landscape != quarterTurn;
-        int target = landscape == naturalLandscape ? Surface.ROTATION_90 : Surface.ROTATION_0;
+        int target = landscape == naturalLandscape ? direction(context) : Surface.ROTATION_0;
         if (!lock(context, target)) return false;
         manualOrientation = landscape ? ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-                : ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE;
+                : ProjectionDirection.landscapeOrientation(direction(context));
         SessionController.publish();
         return true;
     }
 
-    static int activityOrientation(int defaultOrientation) {
-        int requested = manualOrientation;
-        return Status.capturing && requested != ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-                ? requested : defaultOrientation;
+    static int activityOrientation(Context context,int defaultOrientation) {
+        return ProjectionDirection.activityOrientation(Status.capturing,state(context).getBoolean("landscape",true),
+                isLocked(context),direction(context),manualOrientation,defaultOrientation);
     }
 
     private static SharedPreferences state(Context context) {

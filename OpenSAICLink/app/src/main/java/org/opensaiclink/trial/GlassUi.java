@@ -91,14 +91,14 @@ public final class GlassUi {
     public void install(Activity a,View root){
         root.setBackground(new Backdrop(dark));
         a.setContentView(root);
+        AndroidCompat.layoutUnderSystemBars(a);
         root.setOnApplyWindowInsetsListener((v,insets)->{
-            Insets b=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());
+            Insets b=AndroidCompat.safeInsets(insets,true);
             v.setPadding(b.left,b.top,b.right,b.bottom);
             return insets;
         }
         );
-        WindowInsetsController ctl=a.getWindow().getInsetsController();
-        if(ctl!=null)ctl.setSystemBarsAppearance(dark?0:WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS|WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS,WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS|WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
+        AndroidCompat.lightSystemBars(a,!dark);
     }
     public Drawable appIcon(String pkg,int index){
         try{

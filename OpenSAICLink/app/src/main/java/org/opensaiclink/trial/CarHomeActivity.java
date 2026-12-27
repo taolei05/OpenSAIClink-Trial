@@ -26,7 +26,7 @@ public final class CarHomeActivity extends Activity implements SessionController
         super.onCreate(b);
         preview=getIntent().getBooleanExtra("preview",false);
         if(b!=null)page=b.getInt("page");
-        setRequestedOrientation(ProjectionRotation.activityOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE));
+        setRequestedOrientation(ProjectionRotation.activityOrientation(this,ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE));
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         settings=new SettingsStore(this);
         render();
@@ -43,15 +43,11 @@ public final class CarHomeActivity extends Activity implements SessionController
         home.showPage(page);
         setContentView(home);
         home.setOnApplyWindowInsetsListener((view,insets)->{
-            android.graphics.Insets safe=insets.getInsets(WindowInsets.Type.displayCutout());
+            android.graphics.Insets safe=AndroidCompat.safeInsets(insets,false);
             view.setPadding(safe.left,safe.top,safe.right,safe.bottom);
             return insets;
         });
-        WindowInsetsController controller=getWindow().getInsetsController();
-        if(controller!=null){
-            controller.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
-            controller.hide(WindowInsets.Type.systemBars());
-        }
+        AndroidCompat.hideSystemBars(this);
     }
     private void open(int i,String pkg){
         if(i==HomeLayout.ALL){
@@ -100,7 +96,7 @@ public final class CarHomeActivity extends Activity implements SessionController
             finish();
             return;
         }
-        int orientation=ProjectionRotation.activityOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
+        int orientation=ProjectionRotation.activityOrientation(this,ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
         if(getRequestedOrientation()!=orientation)setRequestedOrientation(orientation);
     }
 }

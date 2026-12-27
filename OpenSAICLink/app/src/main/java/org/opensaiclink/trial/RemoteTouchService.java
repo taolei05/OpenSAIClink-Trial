@@ -1,6 +1,10 @@
 package org.opensaiclink.trial;
 import android.accessibilityservice.*;
 import android.app.KeyguardManager;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.provider.Settings;
 import android.hardware.display.DisplayManager;
 import android.view.Display;
 import android.graphics.*;
@@ -10,13 +14,12 @@ import android.view.accessibility.AccessibilityEvent;
 import java.util.*;
 /** User-enabled gesture relay. No window content or accessibility events are read. */
 public final class RemoteTouchService extends AccessibilityService {
-    private static volatile RemoteTouchService active;
+    private static final TouchRelayHealth<RemoteTouchService> relay=new TouchRelayHealth<>();
     private final Handler main=new Handler(Looper.getMainLooper());
     private final TouchFrames desired=new TouchFrames();
     private final ArrayDeque<TouchFrames.Frame> pending=new ArrayDeque<>();
     private final TreeMap<Integer,Pointer> strokes=new TreeMap<>();
-    private boolean busy,releasePending,connected;
-    private int generation;
+    private boolean releasePending,connected;
     private ReturnOverlay returns;
     private String lastGeometry="";
     private static final class Pointer {
@@ -24,29 +27,74 @@ public final class RemoteTouchService extends AccessibilityService {
         Pointer(GestureDescription.StrokeDescription stroke,float x,float y){this.stroke=stroke;this.x=x;this.y=y;}
     }
     private final Runnable expire=this::release,flushFallback=this::flush;
+    private final Runnable gestureTimeout=()->{
+        if(relay.expire(this,SystemClock.uptimeMillis())){
+            reset();Trace.log("TOUCH_TIMEOUT","Gesture callback missing; cleared relay, awaiting a new DOWN");
+            updateReady();
+        }
+    };
     private final Runnable maintain=new Runnable(){@Override public void run(){
-        refreshRotation();if(!allowed())release();main.postDelayed(this,500);
+        if(!connected || relay.current()!=RemoteTouchService.this)return;
+        updateReady();refreshRotation();if(!allowed())release();main.postDelayed(this,500);
     }};
     @Override protected void onServiceConnected(){
-        connected=true;active=this;Status.touchReady=true;SessionController.touch(true);Trace.init(this);returns=new ReturnOverlay(this);
+        super.onServiceConnected();Trace.init(this);
+        RemoteTouchService previous=relay.current();relay.connect(this);
+        if(previous!=null && previous!=this)previous.disconnected();
+        reset();connected=true;
+        if(returns==null)returns=new ReturnOverlay(this);
+        updateReady();
         main.removeCallbacks(maintain);main.post(maintain);Trace.log("TOUCH_SERVICE","User enabled two-pointer relay");
     }
     @Override public void onAccessibilityEvent(AccessibilityEvent ignored){}
     @Override public void onInterrupt(){release();}
-    @Override public void onDestroy(){
-        ScreenOffController.restoreAll();
-        connected=false;main.removeCallbacks(maintain);release();if(returns!=null)returns.setEnabled(false,false);
-        active=null;Status.touchReady=false;SessionController.touch(false);super.onDestroy();
+    @Override public boolean onUnbind(Intent intent){disconnected();return super.onUnbind(intent);}
+    @Override public void onDestroy(){disconnected();super.onDestroy();}
+    private void disconnected(){
+        connected=false;main.removeCallbacks(maintain);reset();
+        if(returns!=null)returns.setEnabled(false,false);
+        if(relay.disconnect(this)){
+            ScreenOffController.restoreForTouchDisconnect();publishReady(false);
+            Trace.log("TOUCH_SERVICE_DISCONNECTED","Gesture relay unbound; waiting for system reconnect");
+        }
     }
-    public static void deliver(TouchInput.Event event){RemoteTouchService s=active;if(s!=null)s.main.post(()->s.accept(event));}
-    public static void deliverCommit(){RemoteTouchService s=active;if(s!=null)s.main.post(s::flush);}
-    public static void releaseCurrent(){RemoteTouchService s=active;if(s!=null)s.main.post(()->{s.release();s.refreshRotation();});}
-    public static void refreshOrientation(){RemoteTouchService s=active;if(s!=null)s.main.post(s::refreshRotation);}
+    private static void publishReady(boolean ready){
+        if(Status.touchReady!=ready){Status.touchReady=ready;SessionController.touch(ready);}
+    }
+    private void updateReady(){
+        if(relay.current()!=this)return;
+        boolean ready=false;
+        try{
+            AccessibilityServiceInfo info=getServiceInfo();
+            ready=connected && info!=null && (info.getCapabilities() & AccessibilityServiceInfo.CAPABILITY_CAN_PERFORM_GESTURES)!=0;
+        }catch(RuntimeException e){Trace.log("TOUCH_CONNECTION_ERROR",e.toString());}
+        if(!ready)reset();publishReady(ready);
+    }
+    static boolean enabled(Context context){
+        String value=Settings.Secure.getString(context.getContentResolver(),Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
+        if(value==null)return false;
+        ComponentName own=new ComponentName(context,RemoteTouchService.class);
+        for(String entry:value.split(":"))if(own.equals(ComponentName.unflattenFromString(entry)))return true;
+        return false;
+    }
+    static String connectionLabel(Context context){
+        return Status.touchReady?"已连接":enabled(context)?"已开启，服务未连接":"去开启 ›";
+    }
+    static boolean recoverRelay(){
+        RemoteTouchService service=relay.current();
+        if(service==null)return false;
+        service.main.post(()->{service.reset();service.updateReady();Trace.log("TOUCH_RECOVER","User reset pending gestures");});
+        return true;
+    }
+    public static void deliver(TouchInput.Event event){RemoteTouchService s=relay.current();if(s!=null)s.main.post(()->s.accept(event));}
+    public static void deliverCommit(){RemoteTouchService s=relay.current();if(s!=null)s.main.post(s::flush);}
+    public static void releaseCurrent(){RemoteTouchService s=relay.current();if(s!=null)s.main.post(()->{s.release();s.refreshRotation();});}
+    public static void refreshOrientation(){RemoteTouchService s=relay.current();if(s!=null)s.main.post(s::refreshRotation);}
     static void noteUserInteraction(){
-        RemoteTouchService s=active;
+        RemoteTouchService s=relay.current();
         if(s!=null && s.returns!=null)s.returns.noteUserInteraction();
     }
-    public static void back(){RemoteTouchService s=active;if(s!=null)s.main.post(()->{if(s.allowed()){noteUserInteraction();s.release();s.performGlobalAction(GLOBAL_ACTION_BACK);}});}
+    public static void back(){RemoteTouchService s=relay.current();if(s!=null)s.main.post(()->{if(s.allowed()){noteUserInteraction();s.release();s.performGlobalAction(GLOBAL_ACTION_BACK);}});}
     private boolean unlocked(){return !getSystemService(KeyguardManager.class).isKeyguardLocked();}
     private void refreshRotation(){
         boolean unlocked=unlocked();
@@ -55,7 +103,7 @@ public final class RemoteTouchService extends AccessibilityService {
         boolean showHome=getSharedPreferences("trial",MODE_PRIVATE).getBoolean("return_overlay",true);
         if(returns!=null)returns.setEnabled(visible,showHome);
     }
-    private boolean allowed(){return connected && Status.capturing && Status.usbOpen && Status.configured && !Status.huPaused
+    private boolean allowed(){return connected && relay.current()==this && Status.touchReady && Status.capturing && Status.usbOpen && Status.configured && !Status.huPaused
             && getSharedPreferences("trial",MODE_PRIVATE).getBoolean("touch",true) && unlocked();}
     private float[] map(TouchFrames.Point point){
         Display display=getSystemService(DisplayManager.class).getDisplay(Display.DEFAULT_DISPLAY);Point physical=new Point();display.getRealSize(physical);
@@ -82,9 +130,14 @@ public final class RemoteTouchService extends AccessibilityService {
         pending.add(frame);drain();
     }
     private void drain(){
-        if(busy)return;
+        if(relay.busy(this))return;
         if(releasePending || !allowed()){release();return;}
         TouchFrames.Frame frame=pending.poll();if(frame==null)return;
+        try{drainFrame(frame);}catch(RuntimeException e){
+            reset();updateReady();Trace.log("TOUCH_BUILD_ERROR",e.toString());
+        }
+    }
+    private void drainFrame(TouchFrames.Frame frame){
         boolean changed=frame.points.size()!=strokes.size();
         for(TouchFrames.Point p:frame.points){
             float[] xy=map(p);Pointer prior=strokes.get(p.id);
@@ -111,24 +164,29 @@ public final class RemoteTouchService extends AccessibilityService {
         Status.touchMaxPointers=Math.max(Status.touchMaxPointers,next.size());submit(gesture.build(),next,held);
     }
     private void submit(GestureDescription gesture,TreeMap<Integer,Pointer> next,Set<Integer> held){
-        int token=generation;busy=true;strokes.clear();strokes.putAll(next);
+        long token=relay.begin(this,SystemClock.uptimeMillis());strokes.clear();strokes.putAll(next);
+        main.removeCallbacks(gestureTimeout);main.postDelayed(gestureTimeout,TouchRelayHealth.RESULT_TIMEOUT_MS);
+        try{
         boolean accepted=dispatchGesture(gesture,new GestureResultCallback(){
             @Override public void onCompleted(GestureDescription gesture){
-                if(token!=generation)return;busy=false;strokes.keySet().retainAll(held);Status.touchDispatched.incrementAndGet();drain();
+                if(!relay.complete(RemoteTouchService.this,token))return;
+                main.removeCallbacks(gestureTimeout);strokes.keySet().retainAll(held);Status.touchDispatched.incrementAndGet();drain();
             }
             @Override public void onCancelled(GestureDescription gesture){
-                if(token!=generation)return;reset();Trace.log("TOUCH_CANCELLED","Gesture interrupted by system or another input");
+                if(!relay.complete(RemoteTouchService.this,token))return;reset();Trace.log("TOUCH_CANCELLED","Gesture interrupted by system or another input");
             }
         },main);
-        if(!accepted){reset();Trace.log("TOUCH_ERROR","dispatchGesture rejected");}
+        if(!accepted){reset();updateReady();Trace.log("TOUCH_ERROR","dispatchGesture rejected");}
+        }catch(RuntimeException e){reset();updateReady();Trace.log("TOUCH_DISPATCH_ERROR",e.toString());}
     }
     private void reset(){
-        generation++;busy=false;releasePending=false;strokes.clear();pending.clear();desired.clear();
-        main.removeCallbacks(expire);main.removeCallbacks(flushFallback);
+        relay.reset(this);releasePending=false;strokes.clear();pending.clear();desired.clear();
+        main.removeCallbacks(expire);main.removeCallbacks(flushFallback);main.removeCallbacks(gestureTimeout);
     }
     private void release(){
         pending.clear();desired.clear();main.removeCallbacks(expire);main.removeCallbacks(flushFallback);
-        if(busy){releasePending=true;return;}releasePending=false;if(strokes.isEmpty())return;
+        if(relay.current()!=this){reset();return;}
+        if(relay.busy(this)){releasePending=true;return;}releasePending=false;if(strokes.isEmpty())return;
         GestureDescription.Builder gesture=new GestureDescription.Builder();TreeMap<Integer,Pointer> next=new TreeMap<>();
         for(Map.Entry<Integer,Pointer> e:strokes.entrySet()){
             Pointer p=e.getValue();Path path=new Path();path.moveTo(p.x,p.y);

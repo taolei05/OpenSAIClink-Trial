@@ -36,6 +36,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--certificate-sha256', required=True,
                         help='Expected signing certificate SHA-256 (not a private key)')
+    parser.add_argument('--device-report', type=Path,
+                        help='Optional device smoke report bound to this exact APK SHA-256')
     args = parser.parse_args()
     expected_cert = args.certificate_sha256.lower().replace(':', '')
     require(re.fullmatch(r'[0-9a-f]{64}', expected_cert), 'Invalid certificate SHA-256')
@@ -51,12 +53,14 @@ def main():
     gradle = (ROOT / 'app/build.gradle').read_text(encoding='utf-8')
     version_code = int(field(gradle, r'versionCode\s+(\d+)'))
     version_name = field(gradle, r"versionName\s+'([^']+)'")
+    min_sdk = int(field(gradle, r'minSdk\s+(\d+)'))
+    target_sdk = int(field(gradle, r'targetSdk\s+(\d+)'))
     badging = run(aapt, 'dump', 'badging', str(source))
     require(field(badging, r"^package: name='([^']+)'") == 'org.opensaiclink.trial', 'Wrong package')
     require(field(badging, r"versionCode='([^']+)'") == str(version_code), 'Stale versionCode')
     require(field(badging, r"versionName='([^']+)'") == version_name, 'Stale versionName')
-    require(field(badging, r"^sdkVersion:'([^']+)'") == '34', 'Wrong minSdk')
-    require(field(badging, r"^targetSdkVersion:'([^']+)'") == '36', 'Wrong targetSdk')
+    require(field(badging, r"^sdkVersion:'([^']+)'") == str(min_sdk), 'Wrong minSdk')
+    require(field(badging, r"^targetSdkVersion:'([^']+)'") == str(target_sdk), 'Wrong targetSdk')
     require('application-debuggable' not in badging, 'Release must not be debuggable')
     with zipfile.ZipFile(source) as archive:
         require(archive.testzip() is None, 'Corrupt APK archive')
@@ -97,12 +101,19 @@ def main():
     out = ROOT / 'dist'
     out.mkdir(exist_ok=True)
     checks = json.loads((out / 'offline-checks.json').read_text(encoding='utf-8-sig'))
-    require(len(checks['checks']) == 8 and all(c.startswith('PASS ') for c in checks['checks'])
-            and 'USB audio' in checks['checks'][4] and 'audio log' in checks['checks'][5] and 'display lease' in checks['checks'][6] and 'forced rotation' in checks['checks'][7],
+    require(len(checks['checks']) == 13 and all(c.startswith('PASS ') for c in checks['checks'])
+            and 'USB audio' in checks['checks'][4] and 'audio log' in checks['checks'][5] and 'display lease' in checks['checks'][6] and 'forced rotation' in checks['checks'][7] and 'bounded stream' in checks['checks'][8] and 'projection direction' in checks['checks'][9] and 'window commands' in checks['checks'][10] and 'no-portrait-loop' in checks['checks'][11] and 'missing-callback/unbind/reconnect' in checks['checks'][12],
             'Offline checks missing or failed')
     target = out / ('OpenSAICLink-' + version_name + '.apk')
     shutil.copy2(source, target)
     digest = hashlib.sha256(target.read_bytes()).hexdigest()
+    device_smoke = None
+    if args.device_report:
+        device_smoke = json.loads(args.device_report.read_text(encoding='utf-8'))
+        require(device_smoke.get('passed') is True, 'Device smoke checks did not pass')
+        require(device_smoke.get('apkSha256') == digest, 'Device report belongs to a different APK')
+        require(device_smoke.get('versionCode') == version_code and device_smoke.get('versionName') == version_name,
+                'Device report version mismatch')
     report = {
         'builtAt': datetime.datetime.now(datetime.timezone.utc).isoformat(),
         'apk': target.name, 'package': 'org.opensaiclink.trial',
@@ -110,12 +121,16 @@ def main():
         'bytes': target.stat().st_size, 'sha256': digest, 'certificateSha256': expected_cert,
         'canReplaceE6SigningAndIdentity': expected_cert == 'a077a13c97e65dc45a4841f2686175acd218c70297899febdfe161c98599afa6',
         'debuggable': False, 'permissionsUnchanged': False,
-        'permissionsAdded': sorted(new_permissions - old_permissions), 'minSdk': 34, 'targetSdk': 36,
+        'permissionsAdded': sorted(new_permissions - old_permissions), 'minSdk': min_sdk, 'targetSdk': target_sdk,
         'nativeLibraries': 0, 'testEntrypointsIncluded': False, 'zipAligned': True,
         'lintErrors': 0, 'lintWarnings': sum(i.get('severity') == 'Warning' for i in lint.findall('issue')),
         'offlineChecks': checks['checks'], 'verbatimE6Core': core,
         'usbAudioModifiedCore': changed_core, 'usbAudioDefaultEnabled': False,
-        'audioCaptureDeviceTested': False, 'carValidation': version_name + ' pending MY20_8 hardware audio acceptance'
+        'audioCaptureDeviceTested': False, 'android10ProjectionTested': False, 'android11DeviceTested': False,
+        'deviceSmoke': device_smoke,
+        'rotationDeviceTested': False, 'thirdPartyLandscapeFullscreenTested': False,
+        'touchRecoveryDeviceTested': False,
+        'carValidation': version_name + ' pending touch-recovery/direction-lock/fullscreen, Android 10/11 projection/touch and MY20_8 hardware audio acceptance'
     }
     (out / 'build-info.json').write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     (out / 'signature-verification.txt').write_text(signature, encoding='utf-8')

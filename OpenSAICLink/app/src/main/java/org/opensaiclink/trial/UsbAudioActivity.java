@@ -118,6 +118,6 @@ public final class UsbAudioActivity extends Activity {
         }
     }
     private void toast(String text){Toast.makeText(this,text,Toast.LENGTH_LONG).show();}
-    @Override public void onResume(){super.onResume();main.post(refresh);}
+    @Override public void onResume(){super.onResume();setRequestedOrientation(ProjectionRotation.activityOrientation(this,android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED));main.post(refresh);}
     @Override public void onPause(){main.removeCallbacks(refresh);super.onPause();}
 }

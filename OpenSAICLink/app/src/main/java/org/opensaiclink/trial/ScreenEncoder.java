@@ -8,7 +8,6 @@ import android.media.*;
 import android.media.projection.*;
 import android.os.*;
 import android.view.Surface;
-import android.view.WindowManager;
 import android.graphics.Rect;
 import java.io.*;
 import java.nio.ByteBuffer;
@@ -54,8 +53,7 @@ public final class ScreenEncoder {
         projection=manager.getMediaProjection(resultCode,grant);
         if(projection==null)throw new IllegalStateException("Screen sharing grant is missing");
         projection.registerCallback(callback,owner);
-        Rect bounds=context.getSystemService(WindowManager.class).getMaximumWindowMetrics().getBounds();
-        Status.contentWidth=bounds.width();Status.contentHeight=bounds.height();
+        refreshDisplayBounds();
         boolean responsive=context.getSharedPreferences("trial",Context.MODE_PRIVATE).getBoolean("responsive",true);
         fps=responsive?Math.min(fps,15):fps;Status.encoderFps=fps;
         MediaFormat format=MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC,width,height);
@@ -85,6 +83,14 @@ public final class ScreenEncoder {
         display=projection.createVirtualDisplay("OpenSAICLink",width,height,dpi,
                 DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,captureSurface,null,owner);
         Trace.log("CAPTURE_STARTED",width+"x"+height+" fps="+fps);
+    }
+    // Before Android 14 there is no onCapturedContentResize callback for screen rotation.
+    void refreshDisplayBounds(){
+        Rect bounds=AndroidCompat.screenBounds(context);
+        if(Status.contentWidth==bounds.width() && Status.contentHeight==bounds.height())return;
+        Status.contentWidth=bounds.width();Status.contentHeight=bounds.height();
+        RemoteTouchService.releaseCurrent();
+        Trace.log("CAPTURE_DISPLAY_SIZE",bounds.width()+"x"+bounds.height());
     }
     private void drainLoop(){
         MediaCodec.BufferInfo info=new MediaCodec.BufferInfo();

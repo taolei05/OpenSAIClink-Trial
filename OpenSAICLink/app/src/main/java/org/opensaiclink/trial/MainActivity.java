@@ -1,7 +1,5 @@
 package org.opensaiclink.trial;
 import android.Manifest;
-import android.window.OnBackInvokedCallback;
-import android.window.OnBackInvokedDispatcher;
 import android.app.*;
 import android.content.*;
 import android.content.pm.PackageManager;
@@ -17,7 +15,7 @@ import android.widget.*;
 import java.io.*;
 public final class MainActivity extends Activity implements SessionController.Observer {
     private static final String USB_PERMISSION="org.opensaiclink.trial.USB_PERMISSION";
-    private final OnBackInvokedCallback backCallback=()->leaveDraft(this::finish);
+    private Runnable unregisterBackCallback=()->{};
     private GlassUi ui;
     private SettingsStore settings;
     private LinearLayout root,body,nav;
@@ -25,12 +23,17 @@ public final class MainActivity extends Activity implements SessionController.Ob
     private HomeLayout draft,saved;
     private TextView connectionTitle,connectionHint,usbValue,touchValue,shareValue;
     private Button primary,stopButton;
+    private final Handler touchHandler=new Handler(Looper.getMainLooper());
+    private final Runnable touchRefresh=new Runnable(){public void run(){
+        if(!resumed)return;
+        updateConnection(SessionController.state.snapshot());touchHandler.postDelayed(this,1000);
+    }};
     private boolean registered,resumed,autoHome,usbPending,exportVideo,wallpaperBusy,editingApps;
     private final BroadcastReceiver receiver=new BroadcastReceiver(){
         public void onReceive(Context c,Intent i){
             if(!USB_PERMISSION.equals(i.getAction()))return;
             usbPending=false;
-            UsbAccessory a=i.getParcelableExtra(UsbManager.EXTRA_ACCESSORY,UsbAccessory.class);
+            UsbAccessory a=AndroidCompat.parcelableExtra(i,UsbManager.EXTRA_ACCESSORY,UsbAccessory.class);
             if(a!=null && getSystemService(UsbManager.class).hasPermission(a))connect(a);
             else toast("\u672a\u83b7\u5f97 USB \u6388\u6743\uff0c\u8bf7\u91cd\u65b0\u8fde\u63a5");
             updateConnection(SessionController.state.snapshot());
@@ -39,7 +42,7 @@ public final class MainActivity extends Activity implements SessionController.Ob
     ;
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
-        getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT,backCallback);
+        unregisterBackCallback=AndroidCompat.registerBackCallback(this,()->leaveDraft(this::finish));
         Trace.init(this);
         try{
             settings=new SettingsStore(this);
@@ -65,7 +68,7 @@ public final class MainActivity extends Activity implements SessionController.Ob
             }
         }
         else tab=getIntent().getIntExtra("tab",0);
-        registerReceiver(receiver,new IntentFilter(USB_PERMISSION),Context.RECEIVER_NOT_EXPORTED);
+        AndroidCompat.registerReceiver(this,receiver,new IntentFilter(USB_PERMISSION),false);
         registered=true;
         render();
         if(UsbManager.ACTION_USB_ACCESSORY_ATTACHED.equals(getIntent().getAction()))getWindow().getDecorView().post(this::findAccessory);
@@ -124,13 +127,13 @@ public final class MainActivity extends Activity implements SessionController.Ob
         ui.add(body,hero,-2,22);
         LinearLayout checks=ui.card();
         usbValue=checkRow(checks,"USB \u4e0e\u8f66\u673a",this::findAccessory);
-        touchValue=checkRow(checks,"\u8f66\u673a\u89e6\u63a7 \u00b7 \u5fc5\u9700",()->openSettings(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
+        touchValue=checkRow(checks,"\u8f66\u673a\u89e6\u63a7 \u00b7 \u5fc5\u9700",this::touchRecovery);
         shareValue=checkRow(checks,"\u5c4f\u5e55\u5171\u4eab \u00b7 \u5fc5\u9700",null);
         ui.add(body,checks,-2,16);
         primary=ui.button("\u8fde\u63a5\u8f66\u673a",true,v->{
             SessionState.Snapshot s=SessionController.state.snapshot();
             if(s.projecting())startActivity(CarHomeActivity.intent(this));
-            else if(!s.touch)openSettings(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
+            else if(!s.touch)touchRecovery();
             else if(!s.usb)findAccessory();
             else if(s.canStart())requestCapture();
         }
@@ -159,7 +162,7 @@ public final class MainActivity extends Activity implements SessionController.Ob
         connectionTitle.setText(SessionController.label(s));
         connectionHint.setText(!s.message.isEmpty()?s.message:s.projecting()?"\u624b\u673a\u5e94\u7528\u6b63\u5728\u663e\u793a\u5230\u8f66\u673a\uff0c\u968f\u65f6\u53ef\u8fd4\u56de\u4e3b\u9875\u3002":s.stage==SessionState.Stage.AUTHORIZING?"\u8bf7\u5728\u7cfb\u7edf\u5f39\u7a97\u4e2d\u9009\u62e9\u5171\u4eab\u6574\u4e2a\u5c4f\u5e55\u3002":"\u5148\u5f00\u542f\u8f66\u673a\u89e6\u63a7\uff0c\u518d\u8fde\u63a5\u6570\u636e\u7ebf\u5e76\u5f00\u59cb\u6295\u5c4f\u3002");
         usbValue.setText(s.configured?"\u5df2\u5c31\u7eea":s.usb?"\u7b49\u5f85\u8f66\u673a\u54cd\u5e94":usbPending?"\u7b49\u5f85\u6388\u6743":"\u672a\u8fde\u63a5");
-        touchValue.setText(s.touch?"\u5df2\u5f00\u542f":"\u53bb\u5f00\u542f \u203a");
+        touchValue.setText(RemoteTouchService.connectionLabel(this));
         shareValue.setText(s.projecting()?"\u5171\u4eab\u4e2d":s.stage==SessionState.Stage.AUTHORIZING?"\u7b49\u5f85\u6388\u6743":"\u5f00\u59cb\u65f6\u6388\u6743");
         boolean busy=s.stage==SessionState.Stage.CONNECTING||s.stage==SessionState.Stage.AUTHORIZING||s.stage==SessionState.Stage.STARTING||s.stage==SessionState.Stage.STOPPING||usbPending;
         primary.setText(s.projecting()?"\u8fd4\u56de\u8f66\u8f7d\u4e3b\u9875":!s.touch?"\u5f00\u542f\u8f66\u673a\u89e6\u63a7":s.canStart()?"\u5f00\u59cb\u6295\u5c4f":busy?"\u8bf7\u7a0d\u5019\u2026":"\u8fde\u63a5\u8f66\u673a");
@@ -299,13 +302,18 @@ public final class MainActivity extends Activity implements SessionController.Ob
                 getString(R.string.brightness_percent,settings.projectionBrightness()),v->chooseBrightness()));
         toggle(display,getString(R.string.low_brightness_projection),ProjectionBrightness.LOW_BRIGHTNESS_OPTION,false,true);
         ui.add(display,ui.text(getString(R.string.low_brightness_projection_help),13,ui.muted),-2,4);
-        display.addView(ui.row("物理熄屏投屏（Shizuku）",ScreenOffController.granted()?"手动控制":"需授权",v->startActivity(new Intent(this,ScreenOffActivity.class))));
-        toggle(display,"主页应用强制横屏（Shizuku）",ScreenOffController.FORCE_LANDSCAPE,false,false);
-        ui.add(display,ui.text("需 Shizuku 授权，仅从投屏主页打开时生效，退出后恢复。已在后台运行的页面可能需重新打开；固定布局可能有黑边或排版异常。",13,ui.muted),-2,4);
+        display.addView(ui.row("特权方式",ScreenOffController.backendLabel(this),v->choosePrivilegeBackend()));
+        display.addView(ui.row("物理熄屏与方向",ScreenOffController.granted()?"手动控制":"需授权",v->startActivity(new Intent(this,ScreenOffActivity.class))));
+        toggle(display,"主页应用强制横屏（"+ScreenOffController.backendLabel(this)+"）",ScreenOffController.FORCE_LANDSCAPE,false,false);
+        ui.add(display,ui.text("需授权所选的 Shizuku 或 Root。从投屏主页打开时按所选方向横屏，并尝试按横向全宽展开，退出后恢复。已运行的旧页面可能需退出后重新打开。",13,ui.muted),-2,4);
         toggle(display,"\u53cc\u6307\u7f29\u653e","multitouch",true,false);
         toggle(display,"\u4f18\u5148\u4f4e\u5ef6\u8fdf","responsive",true,true);
-        toggle(display,"\u6295\u5c4f\u65f6\u81ea\u52a8\u65cb\u8f6c","landscape",true,true);
+        toggle(display,"\u6295\u5c4f\u65f6\u81ea\u52a8\u65cb\u8f6c","landscape",true,false);
+        display.addView(ui.row("横屏方向",ProjectionRotation.direction(this)==ProjectionDirection.LEFT?"左横屏":"右横屏",v->chooseDirection()));
+        toggle(display,"锁定投屏方向",ProjectionRotation.LOCK_DIRECTION,false,false);
+        ui.add(display,ui.text("左横屏：摄像头左、充电口右；右横屏相反。开启锁定后，本应用页面和投屏保持所选方向，主页应用强制横屏也使用同一方向。",13,ui.muted),-2,4);
         LinearLayout connection=section("\u8fde\u63a5");
+        connection.addView(ui.row("恢复车机触控",RemoteTouchService.connectionLabel(this),v->touchRecovery()));
         connection.addView(ui.row("USB 声音（试验）",settings.option(UsbAudio.OPTION,false)?"下次投屏开启":"关闭",v->startActivity(new Intent(this,UsbAudioActivity.class))));
         connection.addView(ui.row("\u6743\u9650\u7ba1\u7406","",v->permissions()));
         connection.addView(ui.row("声音使用说明","",v->message("声音使用说明","默认通过手机与车机的蓝牙连接播放。USB 声音可在“USB 声音（试验）”中测试并开启，仅支持允许共享的应用声音。声音采集是复制播放内容，手机或蓝牙可能仍会出声。")));
@@ -354,15 +362,57 @@ public final class MainActivity extends Activity implements SessionController.Ob
             settings.setOption(key,on);
             if("return_overlay".equals(key))RemoteTouchService.refreshOrientation();
             if("multitouch".equals(key))RemoteTouchService.releaseCurrent();
-            if("landscape".equals(key)&&!on)ProjectionRotation.restore(this);
+            if("landscape".equals(key)){
+                if(!on){settings.setOption(ProjectionRotation.LOCK_DIRECTION,false);ProjectionRotation.restore(this);}
+                ProjectionRotation.settingsChanged(this);updateOrientation();render();
+            }
+            if(ProjectionRotation.LOCK_DIRECTION.equals(key)){
+                if(on)settings.setOption("landscape",true);
+                ProjectionRotation.settingsChanged(this);updateOrientation();render();
+            }
             if(ScreenOffController.FORCE_LANDSCAPE.equals(key)){
                 if(!on)ScreenOffController.releaseLandscape();
-                else if(!ScreenOffController.granted())toast("请在物理熄屏投屏设置中授权 Shizuku");
+                else if(!ScreenOffController.granted())toast("请在物理熄屏与方向中授权 "+ScreenOffController.backendLabel(this));
             }
             if(next)nextCaptureNotice();
         }
         );
         parent.addView(s);
+    }
+    private void choosePrivilegeBackend(){
+        new AlertDialog.Builder(this).setTitle("特权方式").setSingleChoiceItems(new String[]{"Shizuku","Root（已 Root 手机）"},
+                ScreenOffController.useRoot(this)?1:0,(dialog,which)->{
+                    ScreenOffController.selectBackend(this,which==1);dialog.dismiss();render();
+                    if(!ScreenOffController.granted())toast("请打开“物理熄屏与方向”授权 "+ScreenOffController.backendLabel(this));
+                }).setNegativeButton("取消",null).show();
+    }
+    private void touchRecovery(){
+        if(!RemoteTouchService.enabled(this)){openTouchSettings();return;}
+        boolean connected=Status.touchReady;
+        new AlertDialog.Builder(this).setTitle("恢复车机触控")
+                .setMessage(connected?"先清除卡住的手势，再重新点击车机。若仍无反应，可进入系统设置，将本应用的车机触控关闭后重新开启。"
+                        :"系统开关已开启，但触控服务尚未连接。请进入系统设置，将本应用的车机触控关闭后重新开启，返回后会自动更新状态。")
+                .setPositiveButton(connected?"恢复触控":"打开触控设置",(d,w)->{
+                    if(!connected || !RemoteTouchService.recoverRelay())openTouchSettings();
+                    else toast("已清除等待中的手势，请重新点击车机");
+                }).setNeutralButton("触控设置",(d,w)->openTouchSettings()).setNegativeButton("取消",null).show();
+    }
+    private void openTouchSettings(){
+        openSettings(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
+    }
+    private void chooseDirection(){
+        String[] labels={"左横屏（摄像头左，充电口右）","右横屏（摄像头右，充电口左）"};
+        new AlertDialog.Builder(this).setTitle("横屏方向").setSingleChoiceItems(labels,
+                ProjectionRotation.direction(this)==ProjectionDirection.LEFT?0:1,(dialog,which)->{
+                    if(!ProjectionRotation.setDirection(this,which==0?ProjectionDirection.LEFT:ProjectionDirection.RIGHT)){
+                        toast("保存方向失败，请重试");return;
+                    }
+                    dialog.dismiss();updateOrientation();render();
+                }).setNegativeButton("取消",null).show();
+    }
+    private void updateOrientation(){
+        int orientation=ProjectionRotation.activityOrientation(this,android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+        if(getRequestedOrientation()!=orientation)setRequestedOrientation(orientation);
     }
     private void chooseBrightness(){
         int[] levels={5,10,20,30,40,50,60,70,80,90};
@@ -417,9 +467,9 @@ public final class MainActivity extends Activity implements SessionController.Ob
             "\u8f66\u673a\u89e6\u63a7\uff08\u65e0\u969c\u788d\uff0c\u5fc5\u9700\uff09",getString(R.string.display_settings_permission),"\u6295\u5c4f\u901a\u77e5"
         }
         ,(d,w)->{
-            if(w==0)openSettings(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
+            if(w==0)touchRecovery();
             else if(w==1)openSettings(new Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS,Uri.parse("package:"+getPackageName())));
-            else if(checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)requestPermissions(new String[]{
+            else if(Build.VERSION.SDK_INT>=33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)requestPermissions(new String[]{
                 Manifest.permission.POST_NOTIFICATIONS
             }
             ,12);
@@ -462,7 +512,7 @@ public final class MainActivity extends Activity implements SessionController.Ob
         }
         usbPending=true;
         updateConnection(s);
-        manager.requestPermission(chosen,PendingIntent.getBroadcast(this,0,new Intent(USB_PERMISSION).setPackage(getPackageName()),PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_MUTABLE));
+        manager.requestPermission(chosen,PendingIntent.getBroadcast(this,0,new Intent(USB_PERMISSION).setPackage(getPackageName()),AndroidCompat.usbPermissionFlags()));
     }
     private void connect(UsbAccessory a){
         if(!SessionController.state.connect())return;
@@ -484,7 +534,7 @@ public final class MainActivity extends Activity implements SessionController.Ob
         SessionController.publish();
         try{
             MediaProjectionManager manager=getSystemService(MediaProjectionManager.class);
-            startActivityForResult(manager.createScreenCaptureIntent(MediaProjectionConfig.createConfigForDefaultDisplay()),100);
+            startActivityForResult(AndroidCompat.screenCaptureIntent(manager),100);
         }
         catch(Exception e){
             SessionController.state.cancelAuthorization();
@@ -563,6 +613,7 @@ public final class MainActivity extends Activity implements SessionController.Ob
         }
     }
     public void changed(SessionState.Snapshot s){
+        updateOrientation();
         updateConnection(s);
         if(resumed&&autoHome&&s.projecting()){
             autoHome=false;
@@ -573,8 +624,10 @@ public final class MainActivity extends Activity implements SessionController.Ob
     @Override protected void onResume(){
         super.onResume();
         ProjectionRotation.recover(this);
+        updateOrientation();
         ProjectionBrightness.recover(this);
         resumed=true;
+        touchHandler.removeCallbacks(touchRefresh);touchHandler.post(touchRefresh);
         if(settings!=null){
             if(!dirty())draft=saved=settings.layout();
             render();
@@ -583,11 +636,13 @@ public final class MainActivity extends Activity implements SessionController.Ob
     }
     @Override protected void onPause(){
         resumed=false;
+        touchHandler.removeCallbacks(touchRefresh);
         SessionController.remove(this);
         super.onPause();
     }
     @Override public void onConfigurationChanged(Configuration cfg){
         super.onConfigurationChanged(cfg);
+        updateOrientation();
         render();
     }
     @Override protected void onSaveInstanceState(Bundle b){
@@ -602,8 +657,14 @@ public final class MainActivity extends Activity implements SessionController.Ob
             b.putString("saved",saved.encode());
         }
     }
+    @SuppressWarnings("deprecation")
+    @android.annotation.SuppressLint("GestureBackNavigation") // Legacy back; API 33+ uses the registered OnBackInvokedCallback.
+    @Override public void onBackPressed(){
+        leaveDraft(this::finish);
+    }
     @Override protected void onDestroy(){
-        getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(backCallback);
+        touchHandler.removeCallbacks(touchRefresh);
+        unregisterBackCallback.run();
         SessionController.remove(this);
         if(registered)unregisterReceiver(receiver);
         super.onDestroy();

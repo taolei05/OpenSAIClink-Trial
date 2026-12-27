@@ -180,7 +180,7 @@ public final class AppPickerActivity extends Activity implements SessionControll
     }
     private void updateOrientation(){
         int fallback=Status.capturing?ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE:ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
-        int orientation=ProjectionRotation.activityOrientation(fallback);
+        int orientation=ProjectionRotation.activityOrientation(this,fallback);
         if(getRequestedOrientation()!=orientation)setRequestedOrientation(orientation);
     }
     @Override protected void onDestroy(){

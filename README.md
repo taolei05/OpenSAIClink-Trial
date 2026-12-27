@@ -8,7 +8,7 @@
 - [1.1.0 发布说明](OpenSAICLink/docs/releases/1.1.0.md) · [更新日志](CHANGELOG.md)
 - [开发与构建](OpenSAICLink/README.md) · [构建与签名](OpenSAICLink/docs/构建与签名.md) · [使用与实车检查](OpenSAICLink/docs/使用说明与实车检查.md)
 
-当前源码为 **1.1.1-test4（未发布）**，包含默认关闭的 [USB 声音试验与独立声音日志导出](OpenSAICLink/docs/USB音频试验.md)、[低亮保持投屏](OpenSAICLink/docs/低亮保持投屏.md)，以及手动控制的 [Shizuku 物理熄屏投屏与应用横屏](OpenSAICLink/docs/Shizuku熄屏投屏.md)。K80 上已验证物理熄屏期间继续采集和异常退出后恢复显示，车机画面与触控仍待驻车验收。
+当前源码为 **1.1.1-test9（未发布）**，最低支持 Android 10，补全车机触控服务断开、重连及手势回调超时的恢复，提供触控恢复入口。保留 test8 的方向循环修复与横屏窗口铺满处理。支持左/右横屏选择与方向锁定，可选择 Shizuku 或 Root 运行物理熄屏和主页应用强制横屏。包含默认关闭的 [USB 声音试验与独立声音日志导出](OpenSAICLink/docs/USB音频试验.md)、[低亮保持投屏](OpenSAICLink/docs/低亮保持投屏.md)，以及手动控制的 [Shizuku 物理熄屏投屏与应用横屏](OpenSAICLink/docs/Shizuku熄屏投屏.md)。此前 K80 / Android 16 已验证物理熄屏期间继续采集和异常退出后恢复显示；Android 10/11 的车机画面、触控仍待驻车验收。
 
 ## 主要功能
 
@@ -21,7 +21,7 @@
 
 ## 安装与升级
 
-最低 **Android 14（API 34）**，目标 SDK 36。主要沿用上游 REDMI K80 / A7 的连接适配；本次开发使用 Android 16 手机检查界面。
+当前源码和 **1.1.1-test9** 最低支持 **Android 10（API 29）**，目标 SDK 36；上方正式版 1.1.0 下载链接仍为最低 Android 14 的旧包，Android 10/11 请使用新测试包或自行构建。主要沿用上游 REDMI K80 / A7 的连接适配，新增兼容路径的实车效果仍需验证。触控恢复与验证边界见 [test9 说明](OpenSAICLink/docs/releases/1.1.1-test9.md)，方向及铺满策略见 [test8 说明](OpenSAICLink/docs/releases/1.1.1-test8.md)。
 
 1. 从本 Fork 的 Release 下载 APK，可对照同页 `.sha256` 文件校验。
 2. 本 Fork 1.1.0 沿用本次开发版本的签名，可覆盖已安装的同签名版本并保留应用列表与壁纸。

@@ -41,6 +41,7 @@ public final class LinkService extends Service {
     private final Runnable tick=new Runnable(){
         @Override public void run(){
             if(destroyed)return;
+            ProjectionRotation.maintain(LinkService.this);
             long sent=Status.videoWritten.get();
             if(transport!=null && transport.isOpen() && Status.configured && sent==lastVideo)session.noUpdate();
             lastVideo=sent;
@@ -71,8 +72,14 @@ public final class LinkService extends Service {
         workerThread=new HandlerThread("wl-capture-owner");workerThread.start();worker=new Handler(workerThread.getLooper());
         NotificationChannel channel=new NotificationChannel("projection",getString(R.string.app_name),NotificationManager.IMPORTANCE_LOW);
         getSystemService(NotificationManager.class).createNotificationChannel(channel);
-        registerReceiver(detachReceiver,new IntentFilter(UsbManager.ACTION_USB_ACCESSORY_DETACHED),Context.RECEIVER_EXPORTED);
+        AndroidCompat.registerReceiver(this,detachReceiver,new IntentFilter(UsbManager.ACTION_USB_ACCESSORY_DETACHED),true);
         receiverRegistered=true;main.post(tick);
+    }
+    @Override public void onConfigurationChanged(android.content.res.Configuration configuration){
+        super.onConfigurationChanged(configuration);
+        if(android.os.Build.VERSION.SDK_INT<34)worker.post(()->{
+            if(!destroyed && encoder!=null)encoder.refreshDisplayBounds();
+        });
     }
     private void foreground(boolean projection){
         Intent open=projection?CarHomeActivity.intent(this):new Intent(this,MainActivity.class);
@@ -110,7 +117,7 @@ public final class LinkService extends Service {
             if(CONNECT.equals(action)){
                 if(Status.capturing && Status.localTest)throw new IllegalStateException("Stop local test before USB connection");
                 if(transport!=null && transport.isOpen())return START_NOT_STICKY;
-                UsbAccessory accessory=intent.getParcelableExtra(UsbManager.EXTRA_ACCESSORY,UsbAccessory.class);
+                UsbAccessory accessory=AndroidCompat.parcelableExtra(intent,UsbManager.EXTRA_ACCESSORY,UsbAccessory.class);
                 UsbManager manager=getSystemService(UsbManager.class);
                 if(accessory==null || !manager.hasPermission(accessory))throw new SecurityException("USB permission missing");
                 Status.usbOpen=true;foreground(false);Status.usbOpen=false;
@@ -123,7 +130,7 @@ public final class LinkService extends Service {
                 if(local && (Status.usbOpen || !ScreenOffController.granted()))throw new IllegalStateException("Local screen-off check unavailable");
                 if(local)ScreenOffController.checkResult="";
                 if(!local && !(Status.usbOpen && Status.configured))throw new IllegalStateException("HU config required before capture");
-                Intent grant=intent.getParcelableExtra(GRANT,Intent.class);
+                Intent grant=AndroidCompat.parcelableExtra(intent,GRANT,Intent.class);
                 int result=intent.getIntExtra("result",Activity.RESULT_CANCELED);
                 if(grant==null || result!=Activity.RESULT_OK)throw new SecurityException("Screen sharing grant missing");
                 if(!local && !SessionController.state.start()){Trace.log("CAPTURE_REJECT","Session not ready");return START_NOT_STICKY;}
@@ -176,7 +183,7 @@ public final class LinkService extends Service {
             }
             @Override public void sourceChanged(boolean paused){
                 Status.huPaused=paused;transport.resetVideo();SessionController.state.pause(paused);SessionController.publish();
-                if(paused)main.post(ScreenOffController::restoreAll);
+                if(paused)main.post(ScreenOffController::restoreForSourcePause);
                 if(paused)RemoteTouchService.releaseCurrent();
                 Trace.log("HU_SOURCE",paused?"Paused by head unit":"Resumed by head unit");
                 ScreenEncoder current=encoder;if(!paused && current!=null)current.requestKeyFrame();

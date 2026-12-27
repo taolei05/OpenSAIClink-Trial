@@ -10,7 +10,11 @@ final class AppOrientation implements DisplayPowerLease.Panel {
         void put(long change,String pkg,Boolean enabled) throws Exception;
     }
     // Android ActivityInfo @Overridable changes. No process kill is required.
-    private static final long[] CHANGES={265464455L,266124927L};
+    // Request a landscape window, rather than NOSENSOR (the phone's natural portrait layout).
+    // Fixed-to-user-rotation supplies the chosen physical left/right direction independently.
+    // Resizable fullscreen windows must not remain in portrait size compatibility mode.
+    private static final long[] CHANGES={265464455L,265451093L,265452344L,266124927L,265456536L,174042936L,181146395L};
+    private static final boolean[] ENABLED={true,false,false,true,false,true,false};
     private final String pkg;
     private final ForcedRotation rotation;
     private final Compat compat;
@@ -34,18 +38,19 @@ final class AppOrientation implements DisplayPowerLease.Panel {
     public void off() throws Exception {
         String dump=compat.dump();
         for(int i=0;i<CHANGES.length;i++)previous[i]=original(dump,CHANGES[i],pkg);
-        for(int i=0;i<CHANGES.length;i++) {
-            pending[i]=true;compat.put(CHANGES[i],pkg,true);
-        }
+        // Pin the physical display first so applying landscape window overrides cannot flip it.
         rotation.off();
+        for(int i=0;i<CHANGES.length;i++) {
+            pending[i]=true;compat.put(CHANGES[i],pkg,ENABLED[i]);
+        }
     }
     public void restore() throws Exception {
         Exception error=null;
-        try{rotation.restore();}catch(Exception e){error=e;}
         for(int i=0;i<CHANGES.length;i++)if(pending[i]) {
             try{compat.put(CHANGES[i],pkg,previous[i]);pending[i]=false;}
             catch(Exception e){if(error==null)error=e;else error.addSuppressed(e);}
         }
+        try{rotation.restore();}catch(Exception e){if(error==null)error=e;else error.addSuppressed(e);}
         if(error!=null)throw error;
     }
 }

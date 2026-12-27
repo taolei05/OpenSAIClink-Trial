@@ -28,13 +28,13 @@ public abstract class CarActivity extends Activity {
             startActivity(new Intent(this,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP));
             finish();return;
         }
-        setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
+        setRequestedOrientation(ProjectionRotation.activityOrientation(this,ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE));
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        registerReceiver(stopped,new IntentFilter(LinkService.SESSION_STOPPED),Context.RECEIVER_NOT_EXPORTED);registered=true;
+        AndroidCompat.registerReceiver(this,stopped,new IntentFilter(LinkService.SESSION_STOPPED),false);registered=true;
     }
     protected boolean closeIfStopped(){
         if(Status.capturing)return false;
-        setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);finish();return true;
+        if(!ProjectionRotation.isLocked(this))setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);finish();return true;
     }
     protected int dp(float value){return Math.round(value*getResources().getDisplayMetrics().density);}
     protected TextView text(CharSequence value,float size,int color){
@@ -47,12 +47,12 @@ public abstract class CarActivity extends Activity {
     protected void createPage(int title,boolean back){
         page=new LinearLayout(this);page.setOrientation(LinearLayout.VERTICAL);page.setBackgroundColor(BACKGROUND);
         page.setPadding(dp(20),dp(10),dp(20),dp(12));setContentView(page);
+        AndroidCompat.layoutUnderSystemBars(this);
         page.setOnApplyWindowInsetsListener((view,insets)->{
-            android.graphics.Insets bars=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());
+            android.graphics.Insets bars=AndroidCompat.safeInsets(insets,true);
             view.setPadding(bars.left+dp(20),bars.top+dp(8),bars.right+dp(20),bars.bottom+dp(10));return insets;
         });
-        WindowInsetsController controller=getWindow().getInsetsController();
-        if(controller!=null)controller.setSystemBarsAppearance(0,WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS|WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
+        AndroidCompat.lightSystemBars(this,false);
         header=new LinearLayout(this);header.setGravity(Gravity.CENTER_VERTICAL);
         page.addView(header,new LinearLayout.LayoutParams(-1,dp(44)));
         if(back){
@@ -63,7 +63,7 @@ public abstract class CarActivity extends Activity {
         TextView heading=text(getString(title),26,TEXT);heading.setSingleLine(true);
         header.addView(heading,new LinearLayout.LayoutParams(0,-2,1));
     }
-    @Override protected void onResume(){super.onResume();if(!isFinishing())ui.post(checkSession);}
+    @Override protected void onResume(){super.onResume();setRequestedOrientation(ProjectionRotation.activityOrientation(this,ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE));if(!isFinishing())ui.post(checkSession);}
     @Override protected void onPause(){ui.removeCallbacks(checkSession);super.onPause();}
     @Override protected void onDestroy(){ui.removeCallbacksAndMessages(null);if(registered)unregisterReceiver(stopped);super.onDestroy();}
 }

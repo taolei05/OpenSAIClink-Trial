@@ -4,7 +4,7 @@ rootProject.file('.private/signing.properties').withInputStream { signingValues.
 android {
  namespace 'org.opensaiclink.trial'
  compileSdk 36
- defaultConfig { applicationId 'org.opensaiclink.trial'; minSdk 34; targetSdk 36; versionCode 111; versionName '1.1.1-test4' }
+ defaultConfig { applicationId 'org.opensaiclink.trial'; minSdk 29; targetSdk 36; versionCode 116; versionName '1.1.1-test9' }
  buildFeatures { buildConfig true; aidl true }
  signingConfigs { releaseKey { storeFile rootProject.file(signingValues.storeFile); storePassword signingValues.storePassword; keyAlias signingValues.keyAlias; keyPassword signingValues.keyPassword } }
  buildTypes { release { debuggable false; minifyEnabled false; signingConfig signingConfigs.releaseKey } }
@@ -14,4 +14,5 @@ dependencies {
  compileOnly 'androidx.annotation:annotation:1.3.0'
  implementation 'dev.rikka.shizuku:api:13.1.5'
  implementation 'dev.rikka.shizuku:provider:13.1.5'
+ implementation 'com.github.topjohnwu.libsu:service:6.0.0'
 }

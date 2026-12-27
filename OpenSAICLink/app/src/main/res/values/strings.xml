@@ -57,6 +57,7 @@
  <string name="return_overlay_option">投屏时显示悬浮“主页”按钮</string>
  <string name="return_overlay_button">主页</string>
  <string name="rotate_screen">旋转</string>
+ <string name="swap_landscape">左右翻转</string>
  <string name="dim_brightness">调暗</string>
  <string name="restore_brightness">调亮</string>
  <string name="projection_brightness">调暗后的亮度</string>

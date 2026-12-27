@@ -26,6 +26,7 @@ public final class ReturnOverlay {
     private Button home;
     private Button brightness;
     private Button screen;
+    private Button rotation;
     private final Runnable dimControls = () -> {
         if (view != null) view.setAlpha(IDLE_ALPHA);
     };
@@ -71,7 +72,7 @@ public final class ReturnOverlay {
         home = button(controls, R.string.return_overlay_button, HOME_WIDTH, 0, v -> openHome());
         home.setContentDescription(service.getString(R.string.car_return));
         brightness = button(controls, R.string.dim_brightness, 92, 4, v -> toggleBrightness());
-        button(controls, R.string.rotate_screen, HOME_WIDTH * 2, 4, v -> rotateScreen());
+        rotation=button(controls, R.string.rotate_screen, HOME_WIDTH * 2, 4, v -> rotateScreen());
         screen=button(controls,R.string.physical_screen_off,HOME_WIDTH,4,v->{
             if(ScreenOffController.active){ScreenOffController.restore();ProjectionBrightness.restore(service);}
             else ScreenOffController.turnOff(service);
@@ -105,6 +106,7 @@ public final class ReturnOverlay {
     }
 
     private void updateButtons(boolean showHome) {
+        rotation.setText(ProjectionRotation.isLocked(service)?R.string.swap_landscape:R.string.rotate_screen);
         home.setVisibility(showHome ? View.VISIBLE : View.GONE);
         screen.setVisibility(ScreenOffController.active || ScreenOffController.granted()?View.VISIBLE:View.GONE);
         screen.setText(ScreenOffController.active?R.string.physical_screen_on:R.string.physical_screen_off);

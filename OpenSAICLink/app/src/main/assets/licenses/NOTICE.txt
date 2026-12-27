@@ -1,3 +1,4 @@
 Shizuku-API 13.1.5 (MIT): https://github.com/RikkaApps/Shizuku-API
+libsu core/service 6.0.0 (Apache-2.0): https://github.com/topjohnwu/libsu
 PhysicalPanel adapts the system-server display-token loading technique from Genymobile scrcpy (Apache-2.0). Modified for a single physical panel and bounded recovery lease; no scrcpy server or native binary is bundled.
 https://github.com/Genymobile/scrcpy/blob/master/server/src/main/java/com/genymobile/scrcpy/wrappers/DisplayControl.java
